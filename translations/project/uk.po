@@ -21,11 +21,11 @@ msgstr "Повітряний термінал"
 
 #: crates/core/src/fixtures.rs:551
 msgid "Airflow"
-msgstr ""
+msgstr "Витрата повітря"
 
 #: crates/core/src/fixtures.rs:534
 msgid "Angle"
-msgstr ""
+msgstr "Кут"
 
 #: crates/core/src/title_starters.rs:45
 #: crates/core/src/title_starters.rs:126
@@ -76,15 +76,15 @@ msgstr "Ботанічна назва"
 
 #: crates/core/src/fixtures.rs:541
 msgid "Branch Diameter"
-msgstr ""
+msgstr "Діаметр відгалуження"
 
 #: crates/core/src/fixtures.rs:540
 msgid "Branch Height"
-msgstr ""
+msgstr "Висота відгалуження"
 
 #: crates/core/src/fixtures.rs:539
 msgid "Branch Width"
-msgstr ""
+msgstr "Ширина відгалуження"
 
 #: crates/core/src/model.rs:7243
 msgid "Brick"
@@ -104,7 +104,7 @@ msgstr "Стулкове вікно"
 
 #: crates/core/src/fixtures.rs:649
 msgid "Cassette Indoor Unit"
-msgstr ""
+msgstr "Касетний внутрішній блок"
 
 #: crates/core/src/schedule.rs:954
 #: crates/core/src/takeoff.rs:317
@@ -149,7 +149,7 @@ msgstr "Класифікація"
 
 #: crates/core/src/fixtures.rs:532
 msgid "Clevis Hanger"
-msgstr ""
+msgstr "Хомутовий підвіс"
 
 #: crates/core/src/title_starters.rs:35
 #: crates/core/src/title_starters.rs:57
@@ -159,7 +159,7 @@ msgstr "Замовник"
 
 #: crates/core/src/fixtures.rs:537
 msgid "Collar"
-msgstr ""
+msgstr "Патрубок"
 
 #: crates/core/src/commands/rebar_detail.rs:158
 msgid "Column"
@@ -188,7 +188,7 @@ msgstr "Підключене навантаження (ВА)"
 
 #: crates/core/src/fixtures.rs:550
 msgid "Cooling Capacity"
-msgstr ""
+msgstr "Холодопродуктивність"
 
 #: crates/core/src/model.rs:7259
 msgid "Copper"
@@ -344,7 +344,7 @@ msgstr "Розробив"
 
 #: crates/core/src/fixtures.rs:703
 msgid "Ducted Fan Coil"
-msgstr ""
+msgstr "Канальний фанкойл"
 
 #: crates/core/src/fixtures.rs:426
 msgid "Earthing Electrode"
@@ -379,16 +379,16 @@ msgstr "Фасад"
 
 #: crates/core/src/fixtures.rs:544
 msgid "End Diameter"
-msgstr ""
+msgstr "Діаметр у кінці"
 
 #: crates/core/src/fixtures.rs:543
 #: crates/core/src/schedule.rs:929
 msgid "End Height"
-msgstr ""
+msgstr "Висота в кінці"
 
 #: crates/core/src/fixtures.rs:542
 msgid "End Width"
-msgstr ""
+msgstr "Ширина в кінці"
 
 #: crates/core/src/panel_schedule.rs:391
 msgid "Estimated Current (A)"
@@ -848,7 +848,7 @@ msgstr "Організація"
 
 #: crates/core/src/fixtures.rs:675
 msgid "Outdoor Unit"
-msgstr ""
+msgstr "Зовнішній блок"
 
 #: crates/core/src/fixtures.rs:360
 msgid "Outlet"
@@ -874,7 +874,7 @@ msgstr "Панель"
 
 #: crates/core/src/fixtures.rs:643
 msgid "Panel Width"
-msgstr ""
+msgstr "Ширина панелі"
 
 #: crates/core/src/commands.rs:3792
 msgid "Paste"
@@ -986,7 +986,7 @@ msgstr "Стійка"
 
 #: crates/core/src/fixtures.rs:535
 msgid "Radius"
-msgstr ""
+msgstr "Радіус"
 
 #: crates/core/src/schedule.rs:939
 msgid "Rebar Ratio"
@@ -1002,19 +1002,19 @@ msgstr "Вбудований світильник"
 
 #: crates/core/src/fixtures.rs:524
 msgid "Rectangular Duct Elbow"
-msgstr ""
+msgstr "Відвід прямокутного повітропроводу"
 
 #: crates/core/src/fixtures.rs:526
 msgid "Rectangular Duct Tee"
-msgstr ""
+msgstr "Трійник прямокутного повітропроводу"
 
 #: crates/core/src/fixtures.rs:528
 msgid "Rectangular Duct Transition"
-msgstr ""
+msgstr "Перехід прямокутного повітропроводу"
 
 #: crates/core/src/fixtures.rs:530
 msgid "Rectangular to Round Duct Transition"
-msgstr ""
+msgstr "Перехід повітропроводу з прямокутного на круглий"
 
 #: crates/core/src/commands.rs:3757
 msgid "Remove Fascia"
@@ -1026,11 +1026,11 @@ msgstr "Видалити профіль стіни"
 
 #: crates/core/src/fixtures.rs:803
 msgid "Return Air"
-msgstr ""
+msgstr "Рециркуляційне повітря"
 
 #: crates/core/src/fixtures.rs:800
 msgid "Return Air Grille"
-msgstr ""
+msgstr "Рециркуляційна решітка"
 
 #: crates/core/src/title_starters.rs:43
 #: crates/core/src/title_starters.rs:67
@@ -1040,7 +1040,7 @@ msgstr "Ред."
 
 #: crates/core/src/fixtures.rs:546
 msgid "Rise"
-msgstr ""
+msgstr "Підйом"
 
 #: crates/core/src/schedule.rs:1468
 msgid "Riser Height"
@@ -1052,15 +1052,15 @@ msgstr "Підсходинки"
 
 #: crates/core/src/fixtures.rs:968
 msgid "Rod Diameter"
-msgstr ""
+msgstr "Діаметр шпильки"
 
 #: crates/core/src/fixtures.rs:533
 msgid "Rod Hanger"
-msgstr ""
+msgstr "Підвіс на шпильці"
 
 #: crates/core/src/hangers.rs:44
 msgid "Rod Length"
-msgstr ""
+msgstr "Довжина шпильки"
 
 #: crates/core/src/schedule.rs:1529
 #: crates/core/src/schedule.rs:1548
@@ -1097,15 +1097,15 @@ msgstr "Відомість приміщень"
 
 #: crates/core/src/fixtures.rs:525
 msgid "Round Duct Elbow"
-msgstr ""
+msgstr "Відвід круглого повітропроводу"
 
 #: crates/core/src/fixtures.rs:527
 msgid "Round Duct Tee"
-msgstr ""
+msgstr "Трійник круглого повітропроводу"
 
 #: crates/core/src/fixtures.rs:529
 msgid "Round Duct Transition"
-msgstr ""
+msgstr "Перехід круглого повітропроводу"
 
 #: crates/core/src/fills.rs:418
 msgid "Sand"
@@ -1231,7 +1231,7 @@ msgstr "Показана ширина крони"
 
 #: crates/core/src/fixtures.rs:545
 msgid "Side Offset"
-msgstr ""
+msgstr "Бічне зміщення"
 
 #: crates/core/src/model.rs:7310
 #: crates/core/src/model.rs:7376
@@ -1266,7 +1266,7 @@ msgstr "Ухил"
 
 #: crates/core/src/schedule.rs:930
 msgid "Slope (%)"
-msgstr ""
+msgstr "Ухил (%)"
 
 #: crates/core/src/panel_schedule.rs:266
 #: crates/core/src/panel_schedule.rs:276
@@ -1311,11 +1311,11 @@ msgstr "Резерв"
 
 #: crates/core/src/fixtures.rs:869
 msgid "Standard"
-msgstr ""
+msgstr "Стандартний"
 
 #: crates/core/src/schedule.rs:928
 msgid "Start Height"
-msgstr ""
+msgstr "Висота на початку"
 
 #: crates/core/src/steel.rs:544
 msgid "Steel List"
@@ -1336,15 +1336,15 @@ msgstr "Підрозділ"
 #: crates/core/src/fixtures.rs:751
 #: crates/core/src/fixtures.rs:825
 msgid "Supply Air"
-msgstr ""
+msgstr "Припливне повітря"
 
 #: crates/core/src/fixtures.rs:748
 msgid "Supply Air Diffuser"
-msgstr ""
+msgstr "Припливний дифузор"
 
 #: crates/core/src/hangers.rs:45
 msgid "Supported"
-msgstr ""
+msgstr "Закріплено"
 
 #: crates/core/src/model.rs:5906
 msgid "Swing"
@@ -1356,7 +1356,7 @@ msgstr "Вимикач"
 
 #: crates/core/src/fixtures.rs:548
 msgid "System"
-msgstr ""
+msgstr "Система"
 
 #: crates/core/src/family.rs:4586
 msgid "Table"
@@ -1422,7 +1422,7 @@ msgstr "Отруйна для тварин"
 
 #: crates/core/src/fixtures.rs:531
 msgid "Trapeze Hanger"
-msgstr ""
+msgstr "Траверсний підвіс"
 
 #: crates/core/src/schedule.rs:1469
 msgid "Tread"
@@ -1499,11 +1499,11 @@ msgstr "Відомість стін"
 
 #: crates/core/src/fixtures.rs:623
 msgid "Wall Split Indoor Unit"
-msgstr ""
+msgstr "Настінний внутрішній блок спліт-системи"
 
 #: crates/core/src/fixtures.rs:822
 msgid "Wall Supply Register"
-msgstr ""
+msgstr "Настінна припливна решітка"
 
 #: crates/core/src/commands.rs:3662
 msgid "Wall Sweep"

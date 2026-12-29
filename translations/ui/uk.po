@@ -1615,7 +1615,7 @@ msgstr "Повітряні термінали"
 #: crates/core/src/fixtures.rs:551
 #: crates/ui-egui/src/editor.rs:348
 msgid "Airflow"
-msgstr ""
+msgstr "Витрата повітря"
 
 #: crates/core/src/commands.rs:3607
 #: crates/core/src/shortcuts.rs:25
@@ -3426,11 +3426,11 @@ msgstr "Межа: лінії, намальовані далі, являють с
 
 #: crates/core/src/fixtures.rs:541
 msgid "Branch Diameter"
-msgstr ""
+msgstr "Діаметр відгалуження"
 
 #: crates/core/src/fixtures.rs:540
 msgid "Branch Height"
-msgstr ""
+msgstr "Висота відгалуження"
 
 #: crates/ui-egui/src/panelsched.rs:228
 msgid "Branch Panel"
@@ -3438,7 +3438,7 @@ msgstr "Панель відділення"
 
 #: crates/core/src/fixtures.rs:539
 msgid "Branch Width"
-msgstr ""
+msgstr "Ширина відгалуження"
 
 #: crates/ui-egui/src/editor/edit_label.rs:455
 #: crates/ui-egui/src/editor/edit_label.rs:492
@@ -4092,7 +4092,7 @@ msgstr "Розгляд справ"
 
 #: crates/core/src/fixtures.rs:649
 msgid "Cassette Indoor Unit"
-msgstr ""
+msgstr "Касетний внутрішній блок"
 
 #: crates/core/src/commands.rs:1245
 #: crates/ui-egui/src/site/stormwater.rs:272
@@ -4780,7 +4780,7 @@ msgstr "Зазор"
 
 #: crates/core/src/fixtures.rs:532
 msgid "Clevis Hanger"
-msgstr ""
+msgstr "Хомутовий підвіс"
 
 #: crates/ui-egui/src/lib.rs:9217
 #: crates/ui-egui/src/sketch.rs:2067
@@ -6066,7 +6066,7 @@ msgstr "Згорнути все"
 
 #: crates/core/src/fixtures.rs:537
 msgid "Collar"
-msgstr ""
+msgstr "Патрубок"
 
 #: crates/ui-egui/src/materials.rs:900
 msgid "Collection"
@@ -6562,7 +6562,7 @@ msgstr "Перетворити на ескіз: перетворите кожн�
 
 #: crates/core/src/fixtures.rs:550
 msgid "Cooling Capacity"
-msgstr ""
+msgstr "Холодопродуктивність"
 
 #: crates/ui-egui/src/codes.rs:1452
 msgid "Cooling design temperature"
@@ -9034,7 +9034,7 @@ msgstr ""
 
 #: crates/core/src/fixtures.rs:703
 msgid "Ducted Fan Coil"
-msgstr ""
+msgstr "Канальний фанкойл"
 
 #: crates/ui-egui/src/mep.rs:333
 msgid "Ducts & Terminals"
@@ -9867,7 +9867,7 @@ msgstr "Кінцевий кут"
 
 #: crates/core/src/fixtures.rs:544
 msgid "End Diameter"
-msgstr ""
+msgstr "Діаметр у кінці"
 
 #: crates/core/src/fixtures.rs:543
 #: crates/core/src/schedule.rs:929
@@ -9897,7 +9897,7 @@ msgstr "Завершити сеанс"
 
 #: crates/core/src/fixtures.rs:542
 msgid "End Width"
-msgstr ""
+msgstr "Ширина в кінці"
 
 #: crates/ui-egui/src/framing_ui.rs:1004
 msgid "End X"
@@ -18741,7 +18741,7 @@ msgstr "Застарілий: проєкт має версію {}, файл ма
 
 #: crates/core/src/fixtures.rs:675
 msgid "Outdoor Unit"
-msgstr ""
+msgstr "Зовнішній блок"
 
 #: crates/core/src/codes.rs:620
 msgid "Outdoor air by use, per person and per area, default occupancies and exhaust rates."
@@ -18982,7 +18982,7 @@ msgstr "Тип панелі"
 
 #: crates/core/src/fixtures.rs:643
 msgid "Panel Width"
-msgstr ""
+msgstr "Ширина панелі"
 
 #: crates/ui-egui/src/settings.rs:804
 msgid "Panel colour"
@@ -21913,15 +21913,15 @@ msgstr "Прямокутник: чотири лінії між двома про
 
 #: crates/core/src/fixtures.rs:524
 msgid "Rectangular Duct Elbow"
-msgstr ""
+msgstr "Відвід прямокутного повітропроводу"
 
 #: crates/core/src/fixtures.rs:526
 msgid "Rectangular Duct Tee"
-msgstr ""
+msgstr "Трійник прямокутного повітропроводу"
 
 #: crates/core/src/fixtures.rs:528
 msgid "Rectangular Duct Transition"
-msgstr ""
+msgstr "Перехід прямокутного повітропроводу"
 
 #: crates/ui-egui/src/browser.rs:1851
 msgid "Rectangular Mullion"
@@ -21929,7 +21929,7 @@ msgstr "Прямокутний Mullion"
 
 #: crates/core/src/fixtures.rs:530
 msgid "Rectangular to Round Duct Transition"
-msgstr ""
+msgstr "Перехід повітропроводу з прямокутного на круглий"
 
 #: crates/ui-egui/src/fillpatterns.rs:527
 #: crates/ui-egui/src/fillpatterns.rs:570
@@ -22820,11 +22820,11 @@ msgstr ""
 
 #: crates/core/src/fixtures.rs:803
 msgid "Return Air"
-msgstr ""
+msgstr "Рециркуляційне повітря"
 
 #: crates/core/src/fixtures.rs:800
 msgid "Return Air Grille"
-msgstr ""
+msgstr "Рециркуляційна решітка"
 
 #: crates/ui-egui/src/shortcuts.rs:3365
 msgid "Return every action to the starting profile?"
@@ -23014,15 +23014,15 @@ msgstr "Підсходинки, проступи, ширина, майданчи
 
 #: crates/core/src/fixtures.rs:968
 msgid "Rod Diameter"
-msgstr ""
+msgstr "Діаметр шпильки"
 
 #: crates/core/src/fixtures.rs:533
 msgid "Rod Hanger"
-msgstr ""
+msgstr "Підвіс на шпильці"
 
 #: crates/core/src/hangers.rs:44
 msgid "Rod Length"
-msgstr ""
+msgstr "Довжина шпильки"
 
 #: crates/core/src/schedule.rs:1529
 #: crates/core/src/schedule.rs:1548
@@ -23349,15 +23349,15 @@ msgstr "Округла"
 
 #: crates/core/src/fixtures.rs:525
 msgid "Round Duct Elbow"
-msgstr ""
+msgstr "Відвід круглого повітропроводу"
 
 #: crates/core/src/fixtures.rs:527
 msgid "Round Duct Tee"
-msgstr ""
+msgstr "Трійник круглого повітропроводу"
 
 #: crates/core/src/fixtures.rs:529
 msgid "Round Duct Transition"
-msgstr ""
+msgstr "Перехід круглого повітропроводу"
 
 #: crates/ui-egui/src/railingtype.rs:330
 msgid "Round at corners"
@@ -25028,7 +25028,7 @@ msgstr "Бік"
 
 #: crates/core/src/fixtures.rs:545
 msgid "Side Offset"
-msgstr ""
+msgstr "Бічне зміщення"
 
 #: crates/ui-egui/src/railingtype.rs:317
 #: crates/ui-egui/src/railingtype.rs:427
@@ -26479,11 +26479,11 @@ msgstr "Аксесуари"
 #: crates/core/src/fixtures.rs:751
 #: crates/core/src/fixtures.rs:825
 msgid "Supply Air"
-msgstr ""
+msgstr "Припливне повітря"
 
 #: crates/core/src/fixtures.rs:748
 msgid "Supply Air Diffuser"
-msgstr ""
+msgstr "Припливний дифузор"
 
 #: crates/ui-egui/src/properties.rs:5076
 msgid "Supply From"
@@ -26491,7 +26491,7 @@ msgstr "Поставка з"
 
 #: crates/core/src/hangers.rs:45
 msgid "Supported"
-msgstr ""
+msgstr "Закріплено"
 
 #: crates/ui-egui/src/mep.rs:358
 msgid "Supports"
@@ -29647,7 +29647,7 @@ msgstr "Прозорий"
 
 #: crates/core/src/fixtures.rs:531
 msgid "Trapeze Hanger"
-msgstr ""
+msgstr "Траверсний підвіс"
 
 #: crates/core/src/schedule.rs:1469
 msgid "Tread"
@@ -31205,11 +31205,11 @@ msgstr "Відомість стін"
 
 #: crates/core/src/fixtures.rs:623
 msgid "Wall Split Indoor Unit"
-msgstr ""
+msgstr "Настінний внутрішній блок спліт-системи"
 
 #: crates/core/src/fixtures.rs:822
 msgid "Wall Supply Register"
-msgstr ""
+msgstr "Настінна припливна решітка"
 
 #: crates/core/src/commands.rs:3662
 #: crates/ui-egui/src/orbit/sweep_edit.rs:469
