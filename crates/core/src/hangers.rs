@@ -85,7 +85,6 @@ impl Model {
         let mut out: Vec<Id> = self
             .lookup()
             .referrers(&host)
-            .into_iter()
             .filter(|id| matches!(self.elements.get(*id), Some(Element::Component(c)) if c.hangs.is_some_and(|h| h.host == host)))
             .collect();
         out.sort_unstable();
