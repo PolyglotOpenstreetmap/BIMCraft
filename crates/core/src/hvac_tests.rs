@@ -487,6 +487,13 @@ fn ifc_has_each_thing_as_its_own_class_with_its_properties() {
     let members = entities(&ifc, "IFCRELASSIGNSTOGROUP").into_iter().find(|l| l.ends_with(&format!("{system});"))).unwrap();
     assert_eq!(members.split_once(",(").unwrap().1.split_once(')').unwrap().0.split(',').count(), 4, "{members}");
 
+    // The airflow's unit has every attribute its schema gives it: IFC4.3 added the name.
+    use crate::ifc::{Origin, Schema, export_as};
+    for (schema, end) in [(Schema::Ifc4, ".VOLUMETRICFLOWRATEUNIT.,$);"), (Schema::Ifc4x3, ".VOLUMETRICFLOWRATEUNIT.,$,$);")] {
+        let file = export_as(&s.model, Origin::Internal, schema);
+        assert!(entities(&file, "IFCDERIVEDUNIT").iter().all(|l| l.ends_with(end)), "{schema:?}");
+    }
+
     // A project with none of it says no units of it.
     let plain = crate::ifc::export(&Session::new().model);
     assert!(!plain.contains("POWERUNIT") && !plain.contains("VOLUMETRICFLOWRATEUNIT"));

@@ -28,7 +28,9 @@ impl Step {
             let second = self.add("IFCSIUNIT(*,.TIMEUNIT.,$,.SECOND.)");
             let cubed = self.add(format!("IFCDERIVEDUNITELEMENT(#{metre},3)"));
             let each = self.add(format!("IFCDERIVEDUNITELEMENT(#{second},-1)"));
-            out.push(self.add(format!("IFCDERIVEDUNIT((#{cubed},#{each}),.VOLUMETRICFLOWRATEUNIT.,$)")));
+            // IFC4.3 added the unit's name.
+            let name = if self.schema == Schema::Ifc4x3 { ",$" } else { "" };
+            out.push(self.add(format!("IFCDERIVEDUNIT((#{cubed},#{each}),.VOLUMETRICFLOWRATEUNIT.,${name})")));
         }
         out
     }
