@@ -420,7 +420,7 @@ fn the_runs_of_a_list_are_one_slot_each_and_every_button_is_in_a_slot_once() {
             })
             .collect()
     };
-    assert_eq!(lists(Tab::Create), [("void-forms", 5), ("connectors", 5)]);
+    assert_eq!(lists(Tab::Create), [("void-forms", 5), ("connectors", 6)]);
     assert_eq!(lists(Tab::Annotate), [("symbolic", 4)]);
     assert_eq!(lists(Tab::Modify), [("paste-aligned", 2)]);
     for tab in [Tab::Insert, Tab::View, Tab::Manage] {

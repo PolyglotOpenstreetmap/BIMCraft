@@ -79,6 +79,6 @@ mod tests {
             assert!(!label(*c).is_empty());
             assert!(!CATEGORIES[..i].contains(c), "{c:?} twice");
         }
-        assert_eq!(CATEGORIES.len(), 20);
+        assert_eq!(CATEGORIES.len(), 24);
     }
 }
