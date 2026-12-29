@@ -441,7 +441,7 @@ fn the_runs_of_a_list_are_one_slot_each_and_every_button_is_in_a_slot_once() {
     // A member is drawn as its list's button; the others as themselves; and the list is found for a member's key.
     let create = panels(Tab::Create, &d);
     let members: Vec<&Button> = create.iter().flat_map(|p| &p.buttons).filter(|b| b.list.is_some()).collect();
-    assert_eq!(members.len(), 10);
+    assert_eq!(members.len(), 11);
     assert!(members.iter().any(|b| b.drawn_key() == "family-ribbon-list-void-forms" && b.key == "family-create-void-extrusion"));
     assert!(create.iter().flat_map(|p| &p.buttons).filter(|b| b.list.is_none()).all(|b| b.drawn_key() == b.key));
     assert_eq!(list_of("family-tool-connector-pipe", &d), Some("connectors"));
