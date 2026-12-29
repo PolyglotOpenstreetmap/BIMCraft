@@ -12,9 +12,10 @@ use super::num::{MAX_TYPED, expr_text, free, split_top};
 use super::{Ctx, Edit, Field, Group, Panel, Row, stale};
 use crate::lang::{t, tf};
 
-/// The domains a pipe connector may carry, none first: a fitting's or an accessory's takes its pipe's.
-const DOMAINS: [Option<Domain>; 7] =
-    [None, Some(Domain::Cold), Some(Domain::Hot), Some(Domain::Waste), Some(Domain::Vent), Some(Domain::Storm), Some(Domain::Gas)];
+/// The domains a pipe's or a duct's connector may carry, none first: a fitting's or an accessory's takes its pipe's.
+fn choices(kind: ConnectorKind) -> Vec<Option<Domain>> {
+    std::iter::once(None).chain(bimcraft_core::family::domains(kind).iter().copied().map(Some)).collect()
+}
 
 const FLOWS: [Flow; 3] = [Flow::In, Flow::Out, Flow::Both];
 
@@ -27,6 +28,7 @@ fn word(v: Value) -> String {
 pub fn kind_name(kind: ConnectorKind) -> &'static str {
     match kind {
         ConnectorKind::Pipe => "Pipe Connector",
+        ConnectorKind::Duct => "Duct Connector",
         ConnectorKind::Power => "Power Connector",
         ConnectorKind::Switch => "Switch Connector",
         ConnectorKind::Data => "Data Connector",
@@ -81,9 +83,10 @@ pub fn panel(ctx: &Ctx, i: usize) -> Option<Panel> {
             let options = vec![word(json!(ConnectorSystem::PowerBalanced)), word(json!(ConnectorSystem::PowerUnbalanced))];
             carries.push(Row::choice(Field::ConnectorSystem, "System", Some(now), options));
         }
-        ConnectorKind::Pipe => {
-            let now = DOMAINS.iter().position(|d| *d == c.domain);
-            let options = DOMAINS.iter().map(|d| d.map_or_else(|| t("(none)").to_string(), |d| word(json!(d)))).collect();
+        ConnectorKind::Pipe | ConnectorKind::Duct => {
+            let all = choices(kind);
+            let now = all.iter().position(|d| *d == c.domain);
+            let options = all.iter().map(|d| d.map_or_else(|| t("(none)").to_string(), |d| word(json!(d)))).collect();
             carries.push(Row::choice(Field::ConnectorDomain, "Domain", now, options));
         }
         _ => {}
@@ -92,6 +95,10 @@ pub fn panel(ctx: &Ctx, i: usize) -> Option<Panel> {
         let now = FLOWS.iter().position(|f| *f == c.flow);
         carries.push(Row::choice(Field::ConnectorFlow, "Flow", now, FLOWS.iter().map(|f| word(json!(f))).collect()));
         carries.push(Row::text(Field::ConnectorSize, "Size", c.size.as_ref().map(expr_text).unwrap_or_default()));
+        // A rectangular duct's other side; blank, it is round.
+        if kind == ConnectorKind::Duct {
+            carries.push(Row::text(Field::ConnectorHeight, "Height", c.height.as_ref().map(expr_text).unwrap_or_default()));
+        }
     }
     let mut constraints = Vec::new();
     for (k, axis) in ["X", "Y", "Z"].into_iter().enumerate() {
@@ -102,7 +109,7 @@ pub fn panel(ctx: &Ctx, i: usize) -> Option<Panel> {
     }
     let mut groups = vec![
         Group::new("Identity Data", identity),
-        Group::new(if kind == ConnectorKind::Pipe { "Mechanical" } else { "System" }, carries),
+        Group::new(if matches!(kind, ConnectorKind::Pipe | ConnectorKind::Duct) { "Mechanical" } else { "System" }, carries),
         Group::new("Constraints", constraints),
     ];
     if kind.electrical() {
@@ -146,8 +153,9 @@ pub fn patch(ctx: &Ctx, i: usize, field: &Field, edit: Edit) -> Result<Value, St
                 _ => return Err(stale()),
             });
         }
-        (Field::ConnectorDomain, Edit::Choice(k)) => c.domain = *DOMAINS.get(k).ok_or_else(stale)?,
+        (Field::ConnectorDomain, Edit::Choice(k)) => c.domain = *choices(c.kind).get(k).ok_or_else(stale)?,
         (Field::ConnectorFlow, Edit::Choice(k)) => c.flow = *FLOWS.get(k).ok_or_else(stale)?,
+        (Field::ConnectorHeight, Edit::Text(s)) => c.height = if s.trim().is_empty() { None } else { Some(free(s)?) },
         (Field::ConnectorSize, Edit::Text(s)) => c.size = if s.trim().is_empty() { None } else { Some(free(s)?) },
         (Field::ConnectorAt(k), Edit::Text(s)) => c.at = with_axis(c.at.take(), *k, free(s)?, s.trim().is_empty())?,
         (Field::ConnectorDirection(k), Edit::Text(s)) => c.direction = with_axis(c.direction.take(), *k, free(s)?, s.trim().is_empty())?,

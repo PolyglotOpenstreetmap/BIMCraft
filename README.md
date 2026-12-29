@@ -411,7 +411,7 @@ crates/ui-egui         bimcraft-ui-egui: the desktop front end, a thin shell ove
   editor.rs            the Family Editor: a family's parameters, types, forms and symbols as text, a preview, `family` commands
   favorites.rs         the Favorites window and the swatches of textures
   structure.rs         the Structure tab: Column, Beam, Floor: Structural, Isolated and Wall Footing, their Options Bars and previews
-  mep.rs               the Plumbing, Electrical, Lightning Protection and Data tabs and the one tool that places any tab's fixtures and devices
+  mep.rs               the Plumbing, HVAC, Electrical, Lightning Protection and Data tabs and the one tool that places any tab's fixtures and devices
   footer.rs            the view control bar: Scale, Detail Level and Visual Style; Temporary Hide/Isolate and Reveal Hidden Elements
   graphics.rs          Visibility/Graphics, Filters, Hide in View
   templates.rs         View Templates and Assign View Template

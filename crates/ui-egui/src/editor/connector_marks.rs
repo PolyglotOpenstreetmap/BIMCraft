@@ -100,7 +100,7 @@ pub(crate) fn paint(
         // A backing the canvas's own colour shows through, so the symbol reads over a form's faces and edges.
         let back = Color32::from_white_alpha(150);
         match m.kind {
-            ConnectorKind::Pipe => {
+            ConnectorKind::Pipe | ConnectorKind::Duct => {
                 painter.circle(c, R, back, stroke);
             }
             ConnectorKind::Power | ConnectorKind::Switch | ConnectorKind::Data => {

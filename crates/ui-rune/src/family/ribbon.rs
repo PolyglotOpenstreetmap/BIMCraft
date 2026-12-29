@@ -129,6 +129,7 @@ pub const WIRED: &[&str] = &[
     "radial",
     "diameter",
     "connector-pipe",
+    "connector-duct",
     "connector-power",
     "connector-switch",
     "connector-data",
@@ -513,6 +514,7 @@ fn create() -> Vec<Panel> {
                 CONNECTOR,
                 vec![
                     keyed("family-tool", "connector-pipe", "Pipe Connector"),
+                    keyed("family-tool", "connector-duct", "Duct Connector"),
                     keyed("family-tool", "connector-power", "Power Connector"),
                     keyed("family-tool", "connector-switch", "Switch Connector"),
                     keyed("family-tool", "connector-data", "Data Connector"),

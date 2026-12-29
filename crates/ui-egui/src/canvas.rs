@@ -4697,6 +4697,7 @@ impl BimApp {
             }
             // Curb's edges: a curb stood along the edge clicked, or taken off it.
             &Tool::CurbEdges(remove) => self.curb_edge_click(Some(v.mm(at)), 2.0 * f64::from(PICK) / v.scale, remove),
+            Tool::Fixture("hanger") => self.hang(hovered, v.mm(at)),
             Tool::Component | Tool::Fixture(_) => {
                 if self.adaptive_count().is_some() {
                     self.adaptive_click(m, level, v, at);
@@ -7687,6 +7688,8 @@ impl BimApp {
                 }
                 return;
             }
+            // A hanger goes on what is under the cursor, which the hover lights.
+            Tool::Fixture("hanger") => return,
             Tool::Component | Tool::Fixture(_) => {
                 // An adaptive instance shows only the points clicked for it (`adaptive_overlay`), until its last places it.
                 if self.adaptive_count().is_none()
@@ -7707,6 +7710,7 @@ impl BimApp {
                         params: Default::default(),
                         host: None,
                         panel: None,
+                        hangs: None,
                         void_cuts: Vec::new(),
                         face_paint: Vec::new(),
                     };

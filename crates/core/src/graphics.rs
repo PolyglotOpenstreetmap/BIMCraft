@@ -28,7 +28,7 @@ mod fill_tests;
 /// The categories a plan, a section or a 3D view draws, and so may hide and override: those of the
 /// model, then those of the annotation. A family component is of its family's category (see [`COMPONENTS`]); `component`, which
 /// names them all, is no row of its own (see [`COMPONENT`]).
-pub const MODEL: [&str; 54] = [
+pub const MODEL: [&str; 58] = [
     "wall",
     "floor",
     "ceiling",
@@ -78,6 +78,10 @@ pub const MODEL: [&str; 54] = [
     "patchpanel",
     "rack",
     "planting",
+    "mechanicalequipment",
+    "ductfitting",
+    "diffuser",
+    "hanger",
     "stair",
     "ramp",
     "railing",
@@ -90,7 +94,7 @@ pub const MODEL: [&str; 54] = [
 pub const COMPONENT: &str = "component";
 /// The categories of family components, the names a family's category goes by in a file: one row each in Visibility/Graphics
 /// and Object Styles, in [`MODEL`]. A door's or a window's family is placed in a wall as a door or a window, so it has none.
-pub const COMPONENTS: [&str; 20] = [
+pub const COMPONENTS: [&str; 24] = [
     "furniture",
     "casework",
     "plumbing",
@@ -110,6 +114,10 @@ pub const COMPONENTS: [&str; 20] = [
     "patchpanel",
     "rack",
     "planting",
+    "mechanicalequipment",
+    "ductfitting",
+    "diffuser",
+    "hanger",
     // Revit's Site: what stands on a site (a bench, a bollard), and the project's base points drawn there.
     "site",
 ];
@@ -322,6 +330,10 @@ pub fn component_category(category: crate::family::Category) -> Option<&'static 
         C::PatchPanel => "patchpanel",
         C::Rack => "rack",
         C::Planting => "planting",
+        C::MechanicalEquipment => "mechanicalequipment",
+        C::DuctFitting => "ductfitting",
+        C::Diffuser => "diffuser",
+        C::Hanger => "hanger",
         // What stands on a site is of Revit's Site category, with the project's base points.
         C::Site => "site",
         C::Annotation | C::TitleBlock => "annotation",

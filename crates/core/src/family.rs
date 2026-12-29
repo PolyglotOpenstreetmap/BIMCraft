@@ -131,6 +131,14 @@ pub enum Category {
     Site,
     Door,
     Window,
+    /// Heating, ventilation and air-conditioning equipment: an indoor or an outdoor unit, a fan coil.
+    MechanicalEquipment,
+    /// An elbow, a tee, a transition: what joins ducts, a component with a connector at each end.
+    DuctFitting,
+    /// An air terminal: a supply diffuser, a return grille. `AirTerminal` is the lightning one.
+    Diffuser,
+    /// What a duct, a pipe or a unit hangs by from the structure over it ([`crate::hangers`]).
+    Hanger,
     /// A two-dimensional annotation family: lines, fills, text and labels in millimetres, placed on a sheet or a flat
     /// view and never built into the model.
     Annotation,
@@ -156,7 +164,7 @@ pub enum Space {
 impl Category {
     /// The categories a component may be of (a door's or a window's family is placed in a wall), in the order an import reads
     /// them.
-    pub const PLACED: [Category; 19] = [
+    pub const PLACED: [Category; 23] = [
         Category::Furniture,
         Category::Plumbing,
         Category::Drain,
@@ -176,7 +184,19 @@ impl Category {
         Category::Rack,
         Category::Planting,
         Category::Site,
+        Category::MechanicalEquipment,
+        Category::DuctFitting,
+        Category::Diffuser,
+        Category::Hanger,
     ];
+
+    /// The HVAC discipline's: air-conditioning equipment, duct fittings, air terminals and hangers.
+    pub const HVAC: [Category; 4] = [Category::MechanicalEquipment, Category::DuctFitting, Category::Diffuser, Category::Hanger];
+
+    /// Whether it is one of the HVAC discipline's ([`Category::HVAC`]).
+    pub fn hvac(self) -> bool {
+        Category::HVAC.contains(&self)
+    }
 
     /// Whether a section cuts a family of it, poché where its plane passes through a form: what is built into the
     /// building (a door, a window, casework, equipment, a generic model) is; what stands in a room or on a wall (furniture,
@@ -192,6 +212,10 @@ impl Category {
                 | Category::Rack
                 | Category::PipeFitting
                 | Category::PipeAccessory
+                | Category::MechanicalEquipment
+                | Category::DuctFitting
+                | Category::Diffuser
+                | Category::Hanger
         )
     }
 
@@ -221,6 +245,11 @@ impl Category {
             // type a reader can filter on. What stands on a site is furniture of no listed kind.
             Category::Planting => ("IFCGEOGRAPHICELEMENT", ".USERDEFINED.", Some("Planting")),
             Category::Site => ("IFCFURNITURE", OPEN, None),
+            Category::MechanicalEquipment => ("IFCUNITARYEQUIPMENT", OPEN, None),
+            Category::DuctFitting => ("IFCDUCTFITTING", OPEN, None),
+            Category::Diffuser => ("IFCAIRTERMINAL", OPEN, None),
+            // IFC4 has no hanger among a discrete accessory's types: user-defined, of an object type a reader can filter on.
+            Category::Hanger => ("IFCDISCRETEACCESSORY", ".USERDEFINED.", Some("Hanger")),
             Category::Generic | Category::Door | Category::Window => ("IFCBUILDINGELEMENTPROXY", OPEN, None),
             // Annotation is no product and never reaches IFC; the empty class says so where a caller asks.
             Category::Annotation | Category::TitleBlock | Category::Profile => ("", "", None),
@@ -251,13 +280,33 @@ impl Category {
                 ("transition", ".TRANSITION."),
                 ("coupling", ".CONNECTOR."),
             ],
+            Category::MechanicalEquipment => &[
+                ("indoor_unit", ".SPLITSYSTEM."),
+                ("outdoor_unit", ".AIRCONDITIONINGUNIT."),
+                ("fan_coil", ".AIRHANDLER."),
+                ("dehumidifier", ".DEHUMIDIFIER."),
+                ("rooftop_unit", ".ROOFTOPUNIT."),
+            ],
+            Category::DuctFitting => &[
+                ("bend", ".BEND."),
+                ("tee", ".JUNCTION."),
+                ("cross", ".JUNCTION."),
+                ("transition", ".TRANSITION."),
+                ("coupling", ".CONNECTOR."),
+                ("entry", ".ENTRY."),
+                ("exit", ".EXIT."),
+                ("obstruction", ".OBSTRUCTION."),
+            ],
+            Category::Diffuser => &[("diffuser", ".DIFFUSER."), ("grille", ".GRILLE."), ("register", ".REGISTER."), ("louvre", ".LOUVRE.")],
+            // How it holds what hangs, which IFC4 has no type for.
+            Category::Hanger => &[("trapeze", ".USERDEFINED."), ("clevis", ".USERDEFINED."), ("rod", ".USERDEFINED.")],
             _ => &[],
         }
     }
 
     /// The kind of it an IFC product of predefined type `predefined` (as the file spells it, without the dots) is, if one is.
     pub fn kind_of(self, predefined: Option<&str>) -> Option<&'static str> {
-        let p = predefined?;
+        let p = predefined.filter(|p| *p != "USERDEFINED")?;
         self.kinds().iter().find(|(_, t)| t.trim_matches('.') == p).map(|(k, _)| *k)
     }
 
@@ -288,7 +337,9 @@ impl Category {
             .into_iter()
             .filter(|c| {
                 let (own, _, object) = c.ifc();
-                (own == class || c.classes().contains(&class)) && (object.is_none() || object == object_type)
+                // An HVAC product whose type none of its kinds is stays a generic one, which remembers its class and its type.
+                let known = !c.hvac() || object.is_some() || kind.is_none_or(|k| k == "NOTDEFINED") || c.kind_of(kind).is_some();
+                (own == class || c.classes().contains(&class)) && (object.is_none() || object == object_type) && known
             })
             .fold(None, |best: Option<(Category, u8)>, c| {
                 let (_, predefined, object) = c.ifc();
@@ -388,6 +439,10 @@ pub enum Kind {
     /// A type of a family of the category its parameter's `of` names, which the family nests (T24): `{"family", "type"}`, or
     /// none. A nested instance labelled with it shows that family's type.
     FamilyType,
+    /// Watts, as a cooling capacity; schedules and labels show kW, or Btu/h in feet and inches.
+    Power,
+    /// Cubic metres per hour; schedules and labels show m³/h, or cfm in feet and inches.
+    Airflow,
 }
 
 impl Kind {
@@ -410,6 +465,8 @@ impl Kind {
             Kind::Volume => "a volume",
             Kind::Url => "a URL",
             Kind::FamilyType => "a family type",
+            Kind::Power => "a power",
+            Kind::Airflow => "an airflow",
         }
     }
 }
@@ -603,6 +660,7 @@ impl Parameter {
         self.group.clone().unwrap_or(Under::Group(match self.kind {
             Kind::Length | Kind::Area | Kind::Volume | Kind::Angle => Group::Dimensions,
             Kind::Material => Group::MaterialsAndFinishes,
+            Kind::Power | Kind::Airflow => Group::Mechanical,
             _ => Group::Other,
         }))
     }
@@ -1046,7 +1104,7 @@ pub struct Symbol {
 }
 
 /// What a connector joins: `power` carries a load, `switch` only switches one, `pipe` joins a pipe of its `domain`, `data`
-/// a data cable and `earthing` an earthing conductor.
+/// a data cable, `earthing` an earthing conductor and `duct` a duct of its `domain`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum ConnectorKind {
@@ -1056,6 +1114,8 @@ pub enum ConnectorKind {
     Pipe,
     Data,
     Earthing,
+    /// A duct of its `domain`, round (`size` its diameter) or rectangular (`size` its width, `height` its height).
+    Duct,
 }
 
 impl ConnectorKind {
@@ -1065,7 +1125,8 @@ impl ConnectorKind {
     }
 }
 
-/// What a pipe connector carries: cold or hot water, waste (sewage), vent, storm water or gas.
+/// What a pipe or a duct connector carries: cold or hot water, waste (sewage), vent, storm water, gas, refrigerant or an air
+/// conditioner's condensate in a pipe; supply, return, exhaust or outdoor air in a duct.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Domain {
@@ -1075,6 +1136,47 @@ pub enum Domain {
     Vent,
     Storm,
     Gas,
+    Refrigerant,
+    Condensate,
+    Supply,
+    Return,
+    Exhaust,
+    Outdoor,
+}
+
+/// The domains a connector of `kind` may carry; none for an electrical one.
+pub fn domains(kind: ConnectorKind) -> &'static [Domain] {
+    use Domain::*;
+    match kind {
+        ConnectorKind::Pipe => &[Cold, Hot, Waste, Vent, Storm, Gas, Refrigerant, Condensate],
+        ConnectorKind::Duct => &[Supply, Return, Exhaust, Outdoor],
+        _ => &[],
+    }
+}
+
+impl Domain {
+    /// Whether it is air, which a duct carries and a pipe doesn't.
+    pub fn air(self) -> bool {
+        matches!(self, Domain::Supply | Domain::Return | Domain::Exhaust | Domain::Outdoor)
+    }
+
+    /// Its name in a file and a command, as serde writes it.
+    pub fn name(self) -> &'static str {
+        match self {
+            Domain::Cold => "cold",
+            Domain::Hot => "hot",
+            Domain::Waste => "waste",
+            Domain::Vent => "vent",
+            Domain::Storm => "storm",
+            Domain::Gas => "gas",
+            Domain::Refrigerant => "refrigerant",
+            Domain::Condensate => "condensate",
+            Domain::Supply => "supply",
+            Domain::Return => "return",
+            Domain::Exhaust => "exhaust",
+            Domain::Outdoor => "outdoor",
+        }
+    }
 }
 
 /// Which way what it carries goes through it: into the family (`in`, as water into a basin), out of it (`out`, as waste
@@ -1093,6 +1195,10 @@ impl Flow {
         *self == Flow::Both
     }
 }
+
+/// The domains a pipe connector takes, and a duct connector's, as messages say them.
+const PIPE_DOMAINS: &str = "cold, hot, waste, vent, storm, gas, refrigerant or condensate";
+const DUCT_DOMAINS: &str = "supply, return, exhaust or outdoor";
 
 /// The largest connector size, mm.
 pub const MAX_CONNECTOR_SIZE: f64 = 2000.0;
@@ -1145,7 +1251,7 @@ pub struct Connector {
     /// How a `power` connector shares its load, or `switch`; the other kinds have none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub system: Option<ConnectorSystem>,
-    /// What a `pipe` connector carries; none on a pipe fitting or accessory, which takes its pipe's.
+    /// What a `pipe` or a `duct` connector carries; none on a fitting or an accessory, which takes its run's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub domain: Option<Domain>,
     #[serde(default, skip_serializing_if = "Flow::is_both")]
@@ -1156,9 +1262,12 @@ pub struct Connector {
     /// The way it faces, out of the family, in its axes: any length but none. A `pipe` connector has one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub direction: Option<[Expr; 3]>,
-    /// Its size, mm: a pipe connector's nominal diameter, which it has.
+    /// Its size, mm: a pipe connector's nominal diameter, which it has; a duct connector's diameter, or its width.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub size: Option<Expr>,
+    /// A rectangular `duct` connector's height, mm; none, a round one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub height: Option<Expr>,
     #[serde(default = "one_pole")]
     pub poles: u8,
     /// Volts.
@@ -1200,6 +1309,8 @@ pub struct ConnectorValues {
     pub direction: Option<[f64; 3]>,
     /// mm.
     pub size: Option<f64>,
+    /// A rectangular duct connector's height, mm.
+    pub height: Option<f64>,
     pub poles: u8,
     pub voltage: f64,
     /// The whole load, VA: the phases' sum.
@@ -2274,7 +2385,7 @@ pub(crate) fn read(p: &Parameter, v: &Value) -> Result<Val, String> {
             Value::Null => Ok(Val::Number(0.0)),
             v => v.as_f64().filter(|x| x.is_finite()).map(|x| Val::Number(truth(x != 0.0))).ok_or_else(|| bad("yes or no")),
         },
-        Kind::Length | Kind::Number | Kind::Angle | Kind::Area | Kind::Volume => match v {
+        Kind::Length | Kind::Number | Kind::Angle | Kind::Area | Kind::Volume | Kind::Power | Kind::Airflow => match v {
             Value::Null => Ok(Val::Number(0.0)),
             v => v.as_f64().filter(|x| x.is_finite()).map(Val::Number).ok_or_else(|| bad("a number")),
         },
@@ -3226,26 +3337,39 @@ impl Family {
             if c.classification.chars().count() > MAX_TEXT || c.name.chars().count() > MAX_TEXT {
                 return Err(format!("{who}: its name or classification is longer than {MAX_TEXT} characters"));
             }
-            let placed = c.at.iter().flatten().chain(c.direction.iter().flatten()).chain(c.size.iter());
+            let placed = c.at.iter().flatten().chain(c.direction.iter().flatten()).chain(c.size.iter()).chain(c.height.iter());
             if placed.into_iter().any(long) {
                 return Err(format!("{who}: a formula of it is longer than {MAX_FORMULA} characters"));
             }
-            if c.kind != ConnectorKind::Pipe && c.domain.is_some() {
-                return Err(format!("{who}: a `domain` is a pipe connector's: cold, hot, waste, vent, storm or gas"));
+            if !matches!(c.kind, ConnectorKind::Pipe | ConnectorKind::Duct) && c.domain.is_some() {
+                return Err(format!("{who}: a `domain` is a pipe connector's ({PIPE_DOMAINS}) or a duct connector's ({DUCT_DOMAINS})"));
+            }
+            if c.kind != ConnectorKind::Duct && c.height.is_some() {
+                return Err(format!("{who}: a `height` is a rectangular duct connector's: leave it out"));
+            }
+            if let Some(d) = c.domain
+                && d.air() != (c.kind == ConnectorKind::Duct)
+            {
+                let (kind, takes) = if c.kind == ConnectorKind::Duct { ("duct", DUCT_DOMAINS) } else { ("pipe", PIPE_DOMAINS) };
+                return Err(format!("{who}: a {kind} connector's `domain` is {takes}, not {}", d.name()));
             }
             if c.kind.electrical() {
                 if c.flow != Flow::Both {
-                    return Err(format!("{who}: a `flow` is a pipe's, data's or earthing's connector's, not an electrical device's"));
+                    return Err(format!(
+                        "{who}: a `flow` is a pipe's, duct's, data's or earthing's connector's, not an electrical device's"
+                    ));
                 }
                 if c.size.is_some() {
-                    return Err(format!("{who}: a `size` is a pipe's, data's or earthing's connector's, not an electrical device's"));
+                    return Err(format!(
+                        "{who}: a `size` is a pipe's, duct's, data's or earthing's connector's, not an electrical device's"
+                    ));
                 }
             } else {
                 if c.system.is_some() {
                     return Err(format!("{who}: a `system` is a power or a switch connector's, not a {:?} one's", c.kind).to_lowercase());
                 }
                 if c.at.is_none() {
-                    return Err(format!("{who}: a pipe, data or earthing connector needs `at`, where it is in the family's axes"));
+                    return Err(format!("{who}: a pipe, duct, data or earthing connector needs `at`, where it is in the family's axes"));
                 }
                 if !matches!(&c.load_va, Load::One(Expr::Number(x)) if *x == 0.0) {
                     return Err(format!("{who}: only a power connector carries a load; leave `load_va` out"));
@@ -3255,12 +3379,24 @@ impl Family {
                 // A fitting's or a valve's takes the domain of the pipe it joins, as its system is the pipe's.
                 if c.domain.is_none() && !matches!(self.category, Category::PipeFitting | Category::PipeAccessory) {
                     return Err(format!(
-                        "{who}: a pipe connector needs its `domain`: cold, hot, waste, vent, storm or gas (only a pipe fitting's or accessory's takes its pipe's)"
+                        "{who}: a pipe connector needs its `domain`: {PIPE_DOMAINS} (only a pipe fitting's or accessory's takes its pipe's)"
                     ));
                 }
                 if c.direction.is_none() || c.size.is_none() {
                     return Err(format!(
                         "{who}: a pipe connector needs its `direction` (the way the pipe leaves it) and its `size` (DN, mm)"
+                    ));
+                }
+            }
+            if c.kind == ConnectorKind::Duct {
+                if c.domain.is_none() && self.category != Category::DuctFitting {
+                    return Err(format!(
+                        "{who}: a duct connector needs its `domain`: {DUCT_DOMAINS} (only a duct fitting's takes its duct's)"
+                    ));
+                }
+                if c.direction.is_none() || c.size.is_none() {
+                    return Err(format!(
+                        "{who}: a duct connector needs its `direction` (the way the duct leaves it) and its `size` (a round one's diameter, or a rectangular one's width with its `height`, mm)"
                     ));
                 }
             }
@@ -3355,16 +3491,16 @@ impl Family {
                     Some(d.map(|x| x / len))
                 }
             };
-            let size = match &c.size {
-                None => None,
-                Some(e) => {
-                    let x = number(e, &values, &mut read).map_err(|e| said("size", e))?;
-                    if x <= 0.0 || x > MAX_CONNECTOR_SIZE {
-                        return Err(format!("{who}: its size is {x} mm; it takes more than 0 and up to {MAX_CONNECTOR_SIZE}"));
-                    }
-                    Some(x)
+            let mut sizes = [None; 2];
+            for (out, (e, what)) in sizes.iter_mut().zip([(&c.size, "size"), (&c.height, "height")]) {
+                let Some(e) = e else { continue };
+                let x = number(e, &values, &mut read).map_err(|e| said(what, e))?;
+                if x <= 0.0 || x > MAX_CONNECTOR_SIZE {
+                    return Err(format!("{who}: its {what} is {x} mm; it takes more than 0 and up to {MAX_CONNECTOR_SIZE}"));
                 }
-            };
+                *out = Some(x);
+            }
+            let [size, height] = sizes;
             out.push(ConnectorValues {
                 id: c.id,
                 guid: c.guid,
@@ -3376,6 +3512,7 @@ impl Family {
                 at,
                 direction,
                 size,
+                height,
                 poles: c.poles,
                 voltage,
                 load_va: by_phase.iter().sum(),
@@ -4094,10 +4231,11 @@ fn said_text_in(
         rest = &rest[close + 1..];
         match values.get(name) {
             Some(Val::Number(x)) => {
-                // An area or a volume in m² or m³, as schedules show them.
+                // An area or a volume in m² or m³ and a power in kW, as schedules show them.
                 let x = match parameters.iter().find(|p| p.name == name).map(|p| p.kind) {
                     Some(Kind::Area) => x / 1e6,
                     Some(Kind::Volume) => x / 1e9,
+                    Some(Kind::Power) => x / 1e3,
                     _ => *x,
                 };
                 let plain = format!("{x:.3}");

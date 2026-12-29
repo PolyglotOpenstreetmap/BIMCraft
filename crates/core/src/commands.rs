@@ -47,6 +47,7 @@ mod bars;
 mod carrier;
 mod catalogue;
 mod cut_geometry;
+mod hvac;
 mod join_geometry;
 mod model_by_code;
 mod quantities;
@@ -2065,24 +2066,58 @@ pub static ALL: &[Command] = &[
         "pipe",
         ui_msg!("Pipe"),
         &["PI"],
-        "{points: [[x,y],…], closed?, type?, level?, offset?, end_offset?, justify?: top|centre|bottom, system?} a pipe for each \
+        "{points: [[x,y],…], closed?, type?, level?, offset?, end_offset?, slope?, justify?: top|centre|bottom, system?} a pipe for each \
          segment of the points: its section the type's (category pipe: round, `width` the outside diameter), its `justify` line \
          (centre by default) `offset` mm over the level at its start (0: at the level) and `end_offset` at its end (the same: level), \
-         for a single segment, so a drain falls and a riser rises; the same point twice and two heights make one stand upright. \
-         `system` names the system it belongs to (\"Água fria\", \"Esgoto\")",
+         for a single segment, so a drain falls and a riser rises; or `slope`, the percent it falls along all its points from the \
+         first (1: 10 mm a metre; negative, it rises); the same point twice and two heights make one stand upright. \
+         `system` names the system it belongs to (\"Água fria\", \"Esgoto\", \"Refrigerant\", \"Condensate\")",
         pipe,
     ),
     edit(
         "duct",
         ui_msg!("Duct"),
         &["DU"],
-        "{points: [[x,y],…], closed?, type?, level?, offset?, end_offset?, justify?: top|centre|bottom, system?} a duct for each \
+        "{points: [[x,y],…], closed?, type?, level?, offset?, end_offset?, slope?, justify?: top|centre|bottom, system?} a duct for each \
          segment of the points: its section the type's (category duct: `width` across by `depth` deep, or round, `width` the \
          diameter), its `justify` line (centre by default) `offset` mm over the level at its start (0: at the level) and \
-         `end_offset` at its end (the same: level), for a single segment; the same point twice and two heights make one stand \
-         upright. `system` names the system it belongs to (\"Supply air\", \"Exhaust\")",
+         `end_offset` at its end (the same: level), for a single segment, or `slope`, the percent it falls along all its points; \
+         the same point twice and two heights make one stand upright. `system` names the system it belongs to (\"Supply air\", \
+         \"Return air\"). What joins ducts is a fitting: `duct_fitting`",
         duct,
     ),
+    edit(
+        "duct_fitting",
+        ui_msg!("Duct Fitting"),
+        &["DF"],
+        "{ids: [duct, duct, duct?], radius?, length?, collar?} the fitting that joins ducts where they meet, chosen by how they do, \
+         sized from them, and the ducts trimmed (or stretched) to its ends, in one step: an elbow where two of one size turn a \
+         corner, of any angle up to 170°, `radius` to its centre line (their width by default); a tee where one ends at another's \
+         centre line, square to it (the other is parted in two there), or where two in line and a third square to them meet, \
+         `collar` mm of duct past each opening (100 by default); a transition between two that run on and differ in size or stand a \
+         little aside, `length` mm long (300 by default), rectangular, round or from one to the other. Their centre lines must meet; \
+         rectangular ducts lie level, round ones run any way. It is a component of category `ductfitting` with a duct connector at \
+         each end and the ducts' `system`; `network` {category: duct} shows what it joins. It routes nothing: draw the ducts first. \
+         Replies {id, kind: bend|tee|transition, ducts, new_duct?} (`new_duct`: the far piece of one a tee parted)",
+        hvac::duct_fitting,
+    )
+    .menu("HVAC > Duct Fitting"),
+    edit(
+        "hanger",
+        ui_msg!("Hanger"),
+        &["HG"],
+        "{ids: [duct | pipe | conduit | cable tray | cable | component, …], at?: [[x, y], …], count?, spacing?, family?, type?} hangers \
+         that hold each element from the structure over it: on a run, one at each of `at` (taken to its line), `count` at the middles \
+         of even stretches of it, or as few as keep two no further apart than `spacing` mm (none: one in its middle); under a \
+         component, a rod at each corner of its plan, or at each of `at`. A trapeze holds what is rectangular, a clevis what is \
+         round and a rod a component, unless `family` (of category hanger) says. The rod runs straight up to the lowest underside of \
+         a floor, a roof or a beam at or over the top of what hangs, at that point; a ceiling, a wall or an opening is no support. \
+         It is worked out again when the host, the structure or the hanger changes, and the hanger goes with its host. With \
+         nothing over it a hanger stays, its `Supported` no and its rod as its family draws it, and `warnings` says so. No spacing \
+         is assumed: it is a standard's. Replies {ids, hangers: [{id, support, rod_length}], warnings?}",
+        hvac::hanger,
+    )
+    .menu("HVAC > Hanger"),
     edit(
         "conduit",
         ui_msg!("Conduit"),
@@ -3263,8 +3298,8 @@ pub static ALL: &[Command] = &[
         "family",
         ui_msg!("Load Family"),
         &[],
-        "{name?, category?: furniture|casework|plumbing|lighting|generic|door|window|profile, parameters?: [{name, kind?: length|number|\
-         integer|angle|area|volume|yesno|material|text|url|familytype, instance?, value?, formula?, group?: constraints|\
+        "{name?, category?: furniture|casework|plumbing|mechanicalequipment|ductfitting|diffuser|hanger|lighting|generic|door|window|profile, parameters?: [{name, kind?: length|number|\
+         integer|angle|area|volume|power (W)|airflow (m³/h)|yesno|material|text|url|familytype, instance?, value?, formula?, group?: constraints|\
          construction|dimensions|graphics|identity-data|materials-and-finishes|text|visibility|electrical|mechanical|plumbing|\
          structural|data|other, shared?: guid, reporting?, of?: category}], parameter?: {name, rename?, …a parameter's \
          fields}, delete_parameter?: [name, …], types?: {type: {parameter: value}}, forms?: [{host?: {plane: guid} | {line: guid, face: \
@@ -3303,11 +3338,12 @@ pub static ALL: &[Command] = &[
          invalid_dimensions?: delete, solve?: type, \
          operation?: swing|double-swing|sliding|double-sliding|folding|fixed|sectional|roller (a door's or window's, for IFC and schedules), \
          kind?: which fixture or fitting it is, for IFC's predefined type (plumbing: wc|lav|sink|laundry|shower|bath|bidet|urinal; \
-         drain: floor_drain|floor_waste|roof_drain; pipefitting: bend|tee|cross|transition|coupling; \"\" clears it), \
+         drain: floor_drain|floor_waste|roof_drain; pipefitting: bend|tee|cross|transition|coupling; ductfitting: those too; mechanicalequipment: indoor_unit|outdoor_unit|fan_coil|\
+         dehumidifier|rooftop_unit; diffuser: diffuser|grille|register|louvre; hanger: trapeze|clevis|rod; \"\" clears it), \
          ifc?: {class, predefined?, object_type?} | null (the IFC class a generic family's components go out as, which one \
          opened from IFC remembers: `IFCPLATE`, `CURTAIN_PANEL`; one IFC4 lacks goes out as a proxy that names it), \
-         connectors?: [{kind: power|switch|pipe|data|earthing, name?, system?: power-balanced|power-unbalanced|switch, \
-         domain?: cold|hot|waste|vent|storm|gas, flow?: in|out|both, at?: [x, y, z], direction?: [x, y, z], size?, poles?: 1-3, \
+         connectors?: [{kind: power|switch|pipe|duct|data|earthing, name?, system?: power-balanced|power-unbalanced|switch, \
+         domain?: (a pipe's) cold|hot|waste|vent|storm|gas|refrigerant|condensate | (a duct's) supply|return|exhaust|outdoor, flow?: in|out|both, at?: [x, y, z], direction?: [x, y, z], size?, height? (a rectangular duct's; none, it is round `size` across), poles?: 1-3, \
          voltage?, load_va?, power_factor?, classification?}], adaptive?: {nodes, preview?} | null, options?: {work_plane_based?, always_vertical?, cut_with_voids_when_loaded?, \
          shared?, room_calculation_point?: [x, y, z] | null, cut_in_views?: true|false|null, omniclass?: {number, title?} | \
          null} (Revit's Family Category and Parameters: each given merged over what it has, `null` back to its default; \
@@ -5196,7 +5232,8 @@ pub static ALL: &[Command] = &[
     other(
         "network",
         ui_msg!("Pipe Network"),
-        "{system?, level?, tolerance?} the pipe network, worked out from the model and never stored: where pipes' ends and the \
+        "{category?: pipe|duct, system?, level?, tolerance?} the pipe network (or, `category` duct, the duct network, its ducts and \
+         duct connectors read as pipes and pipe connectors are below), worked out from the model and never stored: where pipes' ends and the \
          pipe connectors of fixtures, fittings and valves meet. Points within `tolerance` mm (1 by default, 50 at most) are one node; a \
          pipe's end or a connector on another pipe's length is a node too, splitting that pipe into two edges (the element stays \
          whole); a fitting's or a valve's connectors are joined through it, a fixture's are not (its waste and its water are \
@@ -5207,7 +5244,8 @@ pub static ALL: &[Command] = &[
          connectors that meet nothing, as Revit's Show Disconnects marks) and `warnings`, which never refuse the model: \
          `systems_meet` (pipes of two systems in one network), `domains_meet` (connectors of two domains, waste and cold water), \
          `joined_mid_run` (a pipe met along its length, with no fitting) and `smaller_downstream` (in a network with a waste \
-         connector, a pipe leaving a node downhill narrower than one coming down to it). It has no shortcut: Revit has no tool for it. \
+         or a condensate connector, a pipe leaving a node downhill narrower than one coming down to it) and `sizes_differ` (a duct meeting another \
+         size with no transition). It has no shortcut: Revit has no tool for it. \
          It changes nothing",
         network,
     ),
@@ -6635,6 +6673,10 @@ pub fn element_json_with(m: &Model, id: Id, rooms: &crate::rooms::Rooms) -> Valu
             // Its work plane, as Properties shows it, and its Offset from Host: on a level, its height over it.
             extra.insert("work_plane".into(), json!(m.work_plane_name(cp)));
             extra.insert("offset_from_host".into(), json!(cp.host.map_or(cp.offset, |h| h.offset)));
+            // A hanger's: what it holds.
+            if let Some(h) = cp.hangs {
+                extra.insert("host_element".into(), json!(h.host));
+            }
             // What it is hosted on, a face's element or a reference plane (Revit's Host); none on a level.
             if let Some(h) = cp.host {
                 extra.insert("host_element".into(), json!(h.host.guid()));
@@ -6662,6 +6704,15 @@ pub fn element_json_with(m: &Model, id: Id, rooms: &crate::rooms::Rooms) -> Valu
                 extra.insert("round".into(), json!(t.round));
                 extra.insert("length".into(), json!(hundredth(g.length())));
                 extra.insert("axis".into(), json!([g.a, g.b].map(|p| p.map(hundredth))));
+                // The heights of its centre line's ends over its level, and the percent it falls from its first to its last.
+                if let Some(r) = e.run() {
+                    let base = m.elevation(r.level);
+                    extra.insert("start_height".into(), json!(hundredth(g.a[2] - base)));
+                    extra.insert("end_height".into(), json!(hundredth(g.b[2] - base)));
+                }
+                if !g.vertical() {
+                    extra.insert("slope".into(), json!(hundredth((g.a[2] - g.b[2]) / g.plan_length() * 100.0)));
+                }
                 if let Some(pr) = &t.profile {
                     // shortcut: a beam of no material is weighed as steel too, until materials carry a density.
                     let steel = t.material.is_empty() || t.material == m.language.word("Metal");
@@ -12300,17 +12351,23 @@ fn network(s: &mut Session, p: &Value) -> R {
     if !p.is_object() {
         return Err(bad(c, "params must be an object"));
     }
-    only(c, p, &["system", "level", "tolerance"])?;
+    only(c, p, &["category", "system", "level", "tolerance"])?;
     let m = &s.model;
+    use crate::network::Of;
+    let of = match string(c, p, "category")?.as_deref() {
+        None | Some("pipe") => Of::Pipes,
+        Some("duct") => Of::Ducts,
+        Some(other) => return Err(bad(c, format!("`category` is pipe or duct, not `{other}`"))),
+    };
     let system = string(c, p, "system")?;
     let level = if absent(p.get("level")) { None } else { Some(level_param(c, m, p, "level")?) };
     let tolerance = within(c, p, "tolerance", crate::network::TOLERANCE, 0.01, crate::network::MAX_TOLERANCE)?;
-    let n = crate::network::network(m, system.as_deref(), level, tolerance).map_err(|e| bad(c, e))?;
+    let n = crate::network::network(m, of, system.as_deref(), level, tolerance).map_err(|e| bad(c, e))?;
     let round = |p: [f64; 3]| p.map(|x| (x * 100.0).round() / 100.0 + 0.0);
     use crate::network::Joint;
     let joint = |j: &Joint| match j {
-        Joint::RunEnd { run, end } => json!({"pipe": run, "end": if *end { "end" } else { "start" }}),
-        Joint::RunSide { run } => json!({"pipe": run, "along": true}),
+        Joint::RunEnd { run, end } => json!({(of.word()): run, "end": if *end { "end" } else { "start" }}),
+        Joint::RunSide { run } => json!({(of.word()): run, "along": true}),
         Joint::Connector { element, index, domain } => json!({"component": element, "connector": index, "domain": domain}),
     };
     let nodes: Vec<Value> =
@@ -12319,7 +12376,7 @@ fn network(s: &mut Session, p: &Value) -> R {
         .edges
         .iter()
         .map(|e| match e.length {
-            Some(l) => json!({"pipe": e.element, "from": e.from, "to": e.to, "length": (l * 100.0).round() / 100.0}),
+            Some(l) => json!({(of.word()): e.element, "from": e.from, "to": e.to, "length": (l * 100.0).round() / 100.0}),
             None => json!({"through": e.element, "from": e.from, "to": e.to}),
         })
         .collect();
@@ -13989,6 +14046,7 @@ fn import_mesh(s: &mut Session, p: &Value) -> R {
             params: BTreeMap::new(),
             host: None,
             panel: None,
+            hangs: None,
             void_cuts: Vec::new(),
             face_paint: Vec::new(),
         }));
@@ -21400,6 +21458,9 @@ pub fn command_of(category: &str) -> &'static str {
     }
 }
 
+/// The steepest a run's `slope` may say, percent: 45°.
+const MAX_FALL: f64 = 100.0;
+
 /// The runs of `category` (a beam, a strip footing) that `p` asks for, one for each segment of its `points`, as the command
 /// makes them, not yet in the model: a tool previews what a click would make.
 pub fn runs_of(m: &Model, p: &Value, category: &str) -> Result<Vec<Element>, String> {
@@ -21417,6 +21478,18 @@ pub fn runs_of(m: &Model, p: &Value, category: &str) -> Result<Vec<Element>, Str
     let type_name = type_param(c, p, m, category)?;
     let offset = num(c, p, "offset")?.unwrap_or(0.0);
     let end_offset = num(c, p, "end_offset")?;
+    let slope = num(c, p, "slope")?;
+    if let Some(s) = slope {
+        if end_offset.is_some() {
+            return Err(bad(c, "give `slope` or `end_offset`, not both: each says the height of the run's end"));
+        }
+        if s.abs() > MAX_FALL {
+            return Err(bad(c, format!("`slope` is the percent it falls along its points, up to {MAX_FALL} either way, not {s}")));
+        }
+        if pts.windows(2).any(|w| w[0].dist(w[1]) <= TOL) {
+            return Err(bad(c, "`slope` falls along the points: two of them are the same, and a run upright takes `end_offset`"));
+        }
+    }
     if end_offset.is_some() && pts.len() != 2 {
         return Err(bad(c, "`end_offset` is the height of one run's end: give 2 points"));
     }
@@ -21426,8 +21499,17 @@ pub fn runs_of(m: &Model, p: &Value, category: &str) -> Result<Vec<Element>, Str
             .map_err(|_| bad(c, format!("`justify` is top, centre or bottom, not `{n}`")))?,
     };
     let system = string(c, p, "system")?.unwrap_or_default();
+    // The height at each point: level, or falling by `slope` along the points.
+    let mut gone = 0.0;
+    let heights: Vec<f64> = std::iter::once(offset)
+        .chain(pts.windows(2).map(|w| {
+            gone += w[0].dist(w[1]);
+            micron(P2(offset - slope.unwrap_or(0.0) / 100.0 * gone, 0.0)).0
+        }))
+        .collect();
     pts.windows(2)
-        .map(|seg| match seg {
+        .zip(heights.windows(2))
+        .map(|(seg, z)| match seg {
             [a, b] => Element::of_run(
                 category,
                 crate::model::Run {
@@ -21436,8 +21518,8 @@ pub fn runs_of(m: &Model, p: &Value, category: &str) -> Result<Vec<Element>, Str
                     level,
                     start: *a,
                     end: *b,
-                    offset,
-                    end_offset,
+                    offset: z[0],
+                    end_offset: if slope.is_some() { Some(z[1]).filter(|e| *e != z[0]) } else { end_offset },
                     justify,
                     join: true,
                     system: system.clone(),
@@ -29454,6 +29536,10 @@ fn duplicate(c: &str, s: &mut Session, ids: &[Id], mo: &Motion) -> R {
         if let Some(list) = m.elements.get_mut(id).and_then(Element::joined_by_mut) {
             list.retain_mut(|g| hosts.get(g).map(|to| *g = *to).is_some());
         }
+        // A hanger copied with what it holds holds the copy; copied alone, the same, at its new point.
+        if let Some(Element::Component(cp)) = m.elements.get_mut(id) {
+            crate::hangers::onto(cp, &hosts);
+        }
         let ties = match m.elements.get_mut(id) {
             Some(Element::Wall(w)) => vec![&mut w.attach_top, &mut w.attach_base],
             Some(Element::Column(col) | Element::StructuralColumn(col)) => vec![&mut col.attach_top, &mut col.attach_base],
@@ -32092,7 +32178,10 @@ fn delete_indexed(s: &mut Session, p: &Value) -> R {
                 Some(Element::Rebar(rb)) => rb.host.is_some_and(|h| gone.contains(&h)),
                 // A sub-division goes with its toposolid.
                 Some(Element::Toposolid(t)) => t.host.is_some_and(|h| gone.contains(&h)),
-                Some(Element::Component(cp)) => cp.host.is_some_and(|h| gone.contains(&h.host.guid())),
+                Some(Element::Component(cp)) => {
+                    // A hanger goes with what it holds.
+                    cp.host.is_some_and(|h| gone.contains(&h.host.guid())) || cp.hangs.is_some_and(|h| gone.contains(&h.host))
+                }
                 // A shared nested instance's element goes with its host.
                 Some(Element::Nested(n)) => gone.contains(&n.host),
                 Some(Element::PlanView(v)) => gone.contains(&v.level) || v.parent.is_some_and(|p| gone.contains(&p)),
@@ -32331,7 +32420,9 @@ fn delete_from_scratch(s: &mut Session, p: &Value) -> R {
                         Element::Railing(r) => r.host.is_some_and(|h| gone.contains(&h)),
                         Element::Rebar(rb) => rb.host.is_some_and(|h| gone.contains(&h)),
                         Element::Toposolid(t) => t.host.is_some_and(|h| gone.contains(&h)),
-                        Element::Component(cp) => cp.host.is_some_and(|h| gone.contains(&h.host.guid())),
+                        Element::Component(cp) => {
+                            cp.host.is_some_and(|h| gone.contains(&h.host.guid())) || cp.hangs.is_some_and(|h| gone.contains(&h.host))
+                        }
                         Element::Nested(n) => gone.contains(&n.host),
                         // A circuit hangs on its board.
                         Element::Circuit(x) => gone.contains(&x.panel),

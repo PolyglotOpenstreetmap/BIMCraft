@@ -1587,7 +1587,11 @@ impl BimApp {
         }
         // A connector selected (#269): its own rows, as Revit's Connector Element shows them.
         if let Some(i) = ed.selected_connector() {
-            let icon = if ed.connectors[i].kind() == bimcraft_core::family::ConnectorKind::Pipe { Icon::Pipe } else { Icon::Device };
+            let icon = match ed.connectors[i].kind() {
+                bimcraft_core::family::ConnectorKind::Pipe => Icon::Pipe,
+                bimcraft_core::family::ConnectorKind::Duct => Icon::Duct,
+                _ => Icon::Device,
+            };
             selector(ui, icon, t(super::connectors::kind_name(ed.connectors[i].kind())));
             ui.add_space(6.0);
             super::connectors::connector_properties(&mut ed, ui, i);

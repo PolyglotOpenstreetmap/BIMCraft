@@ -3277,6 +3277,8 @@ fn hostile_params_never_panic_or_break_the_model() {
     targeted.extend(crate::groups::tests::sweep_payloads(&mut base));
     // A framed wall with a window and a partition butting into it, and the payloads that frame, query and retype them.
     targeted.extend(crate::framing_tests::sweep_payloads(&mut base));
+    // Ducts that meet, one of them hung, and the payloads that join and hang them.
+    targeted.extend(crate::hvac_tests::sweep_payloads(&mut base));
     // A framed floor with an opening over a beam, and the payloads that frame it at an angle, query it and retype it.
     targeted.extend(crate::framing_floor_tests::sweep_payloads(&mut base));
     // A framed gable roof open through a skylight, and the payloads that frame, query and retype it.

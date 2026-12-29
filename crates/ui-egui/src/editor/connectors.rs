@@ -19,6 +19,8 @@ pub(crate) struct ConnectorText {
     /// The way it faces, out of the family; all three blank, none.
     direction: [String; 3],
     size: String,
+    /// A rectangular duct's other side; blank, it is round.
+    height: String,
     voltage: String,
     /// Its load in VA, or one for each pole, by commas.
     load: String,
@@ -26,8 +28,13 @@ pub(crate) struct ConnectorText {
 }
 
 /// The kinds Create > Connectors places, each with its button's name and tip.
-pub(crate) const KINDS: [(ConnectorKind, &str, &str); 5] = [
+pub(crate) const KINDS: [(ConnectorKind, &str, &str); 6] = [
     (ConnectorKind::Pipe, msg!("Pipe Connector"), msg!("Pipe Connector: where a pipe meets the family, its domain, flow and size")),
+    (
+        ConnectorKind::Duct,
+        msg!("Duct Connector"),
+        msg!("Duct Connector: where a duct meets the family, its domain, flow, width and height"),
+    ),
     (ConnectorKind::Power, msg!("Power Connector"), msg!("Power Connector: what an electrical device draws, its voltage and load")),
     (ConnectorKind::Switch, msg!("Switch Connector"), msg!("Switch Connector: what a switch controls")),
     (ConnectorKind::Data, msg!("Data Connector"), msg!("Data Connector: where a data cable meets the family")),
@@ -51,6 +58,7 @@ impl ConnectorText {
             at: xyz(&c.at),
             direction: xyz(&c.direction),
             size: c.size.as_ref().map(expr_text).unwrap_or_default(),
+            height: c.height.as_ref().map(expr_text).unwrap_or_default(),
             voltage: expr_text(&c.voltage),
             load,
             power_factor: expr_text(&c.power_factor),
@@ -60,7 +68,7 @@ impl ConnectorText {
     /// A new connector of `kind` for a family of `category`, placed at the family's origin with what its kind needs to be
     /// whole: a pipe's facing down, 15 mm, cold water (a fitting's or accessory's takes its pipe's); a device's balanced.
     pub(crate) fn blank(kind: ConnectorKind, category: Category) -> ConnectorText {
-        let fitting = matches!(category, Category::PipeFitting | Category::PipeAccessory);
+        let fitting = matches!(category, Category::PipeFitting | Category::PipeAccessory | Category::DuctFitting);
         let base = Connector {
             kind,
             system: match kind {
@@ -68,10 +76,22 @@ impl ConnectorText {
                 ConnectorKind::Switch => Some(ConnectorSystem::Switch),
                 _ => None,
             },
-            domain: (kind == ConnectorKind::Pipe && !fitting).then_some(Domain::Cold),
+            domain: match kind {
+                ConnectorKind::Pipe if !fitting => Some(Domain::Cold),
+                ConnectorKind::Duct if !fitting => Some(Domain::Supply),
+                _ => None,
+            },
             at: Some([Expr::Number(0.0), Expr::Number(0.0), Expr::Number(0.0)]),
-            direction: (kind == ConnectorKind::Pipe).then_some([Expr::Number(0.0), Expr::Number(0.0), Expr::Number(-1.0)]),
-            size: (kind == ConnectorKind::Pipe).then_some(Expr::Number(15.0)),
+            direction: matches!(kind, ConnectorKind::Pipe | ConnectorKind::Duct).then_some([
+                Expr::Number(0.0),
+                Expr::Number(0.0),
+                Expr::Number(-1.0),
+            ]),
+            size: match kind {
+                ConnectorKind::Pipe => Some(Expr::Number(15.0)),
+                ConnectorKind::Duct => Some(Expr::Number(200.0)),
+                _ => None,
+            },
             poles: 1,
             voltage: Expr::Number(if kind.electrical() { 220.0 } else { 0.0 }),
             power_factor: Expr::Number(1.0),
@@ -94,6 +114,7 @@ impl ConnectorText {
             at: xyz(&self.at),
             direction: xyz(&self.direction),
             size: (!electrical && !self.size.trim().is_empty()).then(|| text_expr(&self.size)),
+            height: (self.base.kind == ConnectorKind::Duct && !self.height.trim().is_empty()).then(|| text_expr(&self.height)),
             voltage: text_expr(&self.voltage),
             load_va: load,
             power_factor: if self.power_factor.trim().is_empty() { Expr::Number(1.0) } else { text_expr(&self.power_factor) },
@@ -129,6 +150,7 @@ fn connector_default() -> Connector {
         at: None,
         direction: None,
         size: None,
+        height: None,
         poles: 1,
         voltage: Expr::Number(0.0),
         load_va: Load::One(Expr::Number(0.0)),
@@ -240,7 +262,7 @@ pub(crate) fn connector_properties(ed: &mut FamilyEditor, ui: &mut Ui, i: usize)
         ui.end_row();
     });
     // What it carries, as Revit's connector shows it: a pipe's Mechanical rows, another's its system.
-    let carries = if kind == ConnectorKind::Pipe { msg!("Mechanical") } else { msg!("System") };
+    let carries = if matches!(kind, ConnectorKind::Pipe | ConnectorKind::Duct) { msg!("Mechanical") } else { msg!("System") };
     document::group(ui, carries, |ui| {
         ui.label(t("Kind"));
         ui.label(t(kind_name(kind)));
@@ -256,18 +278,10 @@ pub(crate) fn connector_properties(ed: &mut FamilyEditor, ui: &mut Ui, i: usize)
                 }
                 ui.end_row();
             }
-            ConnectorKind::Pipe => {
+            ConnectorKind::Pipe | ConnectorKind::Duct => {
                 ui.label(t("Domain"));
                 // A fitting's or an accessory's may have none: it takes its pipe's.
-                let all = [
-                    None,
-                    Some(Domain::Cold),
-                    Some(Domain::Hot),
-                    Some(Domain::Waste),
-                    Some(Domain::Vent),
-                    Some(Domain::Storm),
-                    Some(Domain::Gas),
-                ];
+                let all = std::iter::once(None).chain(bimcraft_core::family::domains(kind).iter().copied().map(Some));
                 let label = format!("{} {n}", t("Connector Domain"));
                 let shown = c.base.domain.map_or_else(|| t("(none)").to_string(), |d| word(json!(d)));
                 let r = ComboBox::from_id_salt(&label).selected_text(shown).width(w).truncate().show_ui(ui, |ui| {
@@ -294,6 +308,12 @@ pub(crate) fn connector_properties(ed: &mut FamilyEditor, ui: &mut Ui, i: usize)
             ui.label(t("Size"));
             field(ui, format!("{} {n}", t("Connector Size")), &mut c.size, w);
             ui.end_row();
+            // A rectangular duct's other side; blank, it is round.
+            if kind == ConnectorKind::Duct {
+                ui.label(t("Height"));
+                field(ui, format!("{} {n}", t("Connector Height")), &mut c.height, w);
+                ui.end_row();
+            }
         }
     });
     // Its place and the way it faces, in the family's axes: x along it, y to its left, z up from its base.

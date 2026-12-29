@@ -229,6 +229,7 @@ pub mod graphics;
 pub mod grids;
 pub mod groups;
 pub mod handles;
+pub mod hangers;
 #[cfg(test)]
 mod hardscape_tests;
 pub mod headings;
@@ -494,6 +495,8 @@ mod detail_tests;
 mod dimension_edit_tests;
 #[cfg(test)]
 mod dimension_tests;
+#[cfg(test)]
+mod hvac_tests;
 #[cfg(test)]
 mod line_tests;
 #[cfg(test)]

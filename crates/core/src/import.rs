@@ -237,6 +237,33 @@ struct How<'a> {
     set: Option<&'a str>,
     classification: Option<&'a Classification>,
     weak: bool,
+    /// What it holds as a parameter of the family that a component of air conditioning is of, where BIMCraft wrote it as one.
+    of_family: Option<crate::family::Kind>,
+}
+
+/// Puts `value` as `name`, of `kind`, on component `id` as a parameter of its own family, which is given it where it lacks it;
+/// false where the component is not of a family of air conditioning, or its family has no room for it.
+fn put_on_family(m: &mut Model, id: Id, name: &str, kind: crate::family::Kind, value: &serde_json::Value) -> bool {
+    let Some(Element::Component(c)) = m.elements.get(id) else { return false };
+    let of = c.family.clone();
+    let Some(f) = m.families.get(&of).filter(|f| f.category.hvac()) else { return false };
+    match f.parameters.iter().find(|p| p.name == name) {
+        Some(p) if p.kind == kind && p.instance && p.formula.is_none() => {}
+        // Its type says it already: a device's load, which its power connector brought.
+        Some(p) if !p.instance => return true,
+        None if f.parameters.len() < crate::family::MAX_PARAMETERS => {
+            let blank = if kind.text() { json!("") } else { json!(0) };
+            let p = crate::family::Parameter { name: name.to_string(), kind, instance: true, value: blank, ..Default::default() };
+            if let Some(f) = m.families.get_mut(&of) {
+                f.parameters.push(p);
+            }
+        }
+        _ => return false,
+    }
+    if let Some(params) = m.elements.get_mut(id).and_then(Element::params_mut) {
+        params.insert(name.to_string(), value.clone());
+    }
+    true
 }
 
 pub(crate) fn parameter_name(raw: &str) -> Option<String> {
@@ -3863,8 +3890,12 @@ fn from_file(file: &File, name: &str, seed: u64, budget: &Budget) -> Result<Impo
         let Some(category) = category else { continue };
         let pts: Vec<P3> = r.body(b).into_iter().flatten().collect();
         // A body extruded along anything but up runs along it, however short that is for its section (a beam between two columns
-        // may be shallower than it is deep); one extruded up is read by its shape, as a strip footing's outline stood up is.
-        let along = r.extrusion(b).filter(|d| d[0].hypot(d[1]) > 1e-6);
+        // may be shallower than it is deep); one extruded up is read by its shape, as a strip footing's outline stood up is, but for a
+        // riser BIMCraft wrote, which may be shorter than it is wide.
+        let along = r.extrusion(b).and_then(|d| match d[0].hypot(d[1]) > 1e-6 {
+            true => Some(d),
+            false => (declared.is_some() && category != "stripfooting").then_some([0.0, 0.0, 1.0]),
+        });
         let found = run_in(&pts, along);
         let geom = found.as_ref().map(|f| crate::runs::Geom { a: f.start, b: f.end, width: f.width, depth: f.depth, round: f.round });
         let ruled = geom.map(|g| crate::runs::check(&who(id), category, &g));
@@ -4134,8 +4165,9 @@ fn from_file(file: &File, name: &str, seed: u64, budget: &Budget) -> Result<Impo
         // A generic family of the name but another class is another family, numbered on; so is one of the class with no room
         // left for another type's forms, its types going on in the next (a steel model's bolts, thousands of sizes).
         let names: Vec<String> = match &class {
-            None => vec![family.clone()],
-            Some(_) => (1..=MAX_NAMESAKES).map(|n| if n == 1 { family.clone() } else { clip(&format!("{family} ({n})")) }).collect(),
+            // Duct fittings are each their own size, so a system has more of them than one family's forms.
+            None if !category.hvac() => vec![family.clone()],
+            _ => (1..=MAX_NAMESAKES).map(|n| if n == 1 { family.clone() } else { clip(&format!("{family} ({n})")) }).collect(),
         };
         let full = format!("family `{family}` has more shapes than one family holds ({} forms)", crate::family::MAX_FORMS);
         if forms.len() > crate::family::MAX_FORMS {
@@ -4152,6 +4184,9 @@ fn from_file(file: &File, name: &str, seed: u64, budget: &Budget) -> Result<Impo
         let mut chosen = None;
         for name in names {
             if class.is_some() && (taken.contains(&name) || made.get(&name).is_some_and(|f| f.ifc.as_ref() != class.as_ref())) {
+                continue;
+            }
+            if class.is_none() && made.get(&name).is_some_and(|f| f.category != category) && category.hvac() {
                 continue;
             }
             let fam = made.entry(name.clone()).or_insert_with(|| Made { category, ifc: class.clone(), ..Made::default() });
@@ -4188,8 +4223,8 @@ fn from_file(file: &File, name: &str, seed: u64, budget: &Budget) -> Result<Impo
         }
         let Some((family, pick)) = chosen else {
             let why = match &class {
-                None => full,
-                Some(_) => format!("more than {MAX_NAMESAKES} families are named `{family}`, each full or of another IFC class"),
+                None if !category.hvac() => full,
+                _ => format!("more than {MAX_NAMESAKES} families are named `{family}`, each full or of another IFC class"),
             };
             leave(skipped, seen, id, &why);
             return true;
@@ -4264,6 +4299,7 @@ fn from_file(file: &File, name: &str, seed: u64, budget: &Budget) -> Result<Impo
                     at: None,
                     direction: None,
                     size: None,
+                    height: None,
                     poles: c.poles,
                     voltage: Expr::Number(c.voltage),
                     load_va,
@@ -4326,6 +4362,7 @@ fn from_file(file: &File, name: &str, seed: u64, budget: &Budget) -> Result<Impo
                 params: BTreeMap::new(),
                 host: None,
                 panel: None,
+                hangs: None,
                 void_cuts: Vec::new(),
                 face_paint: Vec::new(),
             };
@@ -5390,6 +5427,11 @@ fn from_file(file: &File, name: &str, seed: u64, budget: &Budget) -> Result<Impo
     let mut put =
         |m: &mut Model, skipped: &mut Vec<String>, on: &[u64], name: &str, kind: ParameterKind, value: &serde_json::Value, how: &How| {
             for id in on.iter().filter_map(|x| elements_from.get(x)).flatten() {
+                if let Some(kind) = how.of_family
+                    && put_on_family(m, *id, name, kind, value)
+                {
+                    continue;
+                }
                 let Some(el) = m.elements.get(id) else { continue };
                 let cat = el.category();
                 // A component's parameter may not be one a family of the project has, whichever family it is: `Model::check` refuses it.
@@ -5467,10 +5509,22 @@ fn from_file(file: &File, name: &str, seed: u64, budget: &Budget) -> Result<Impo
         occurrences.entry(ty).or_default().push(occurrence);
     }
     occurrences.values_mut().for_each(|o| o.sort_unstable());
+    // Whether every one of products `on` made components of air conditioning, and at least one.
+    let on_hvac = |m: &Model, on: &[u64]| {
+        let mut made = on.iter().filter_map(|x| elements_from.get(x)).flatten().peekable();
+        made.peek().is_some()
+            && made.all(|id| match m.elements.get(id) {
+                Some(Element::Component(c)) => m.families.get(&c.family).is_some_and(|f| f.category.hvac()),
+                _ => false,
+            })
+    };
     let own = named(&["IFCRELDEFINESBYPROPERTIES"])
         .into_iter()
         .filter_map(e)
         .filter_map(|rel| Some((reference(rel.args.get(5))?, refs(rel.args.get(4)), false)));
+    // A file BIMCraft wrote, whoever saved it since: it has sets no other program writes.
+    let by_bimcraft =
+        named(&["IFCPROPERTYSET"]).into_iter().filter_map(e).any(|x| text(x.args.get(2)).is_some_and(|n| n.starts_with("BIMCraft_")));
     let held =
         occurrences.iter().filter_map(|(&ty, on)| Some(refs(e(ty)?.args.get(5)).into_iter().map(move |set| (set, on.clone(), true))));
     'sets: for (set, on, weak) in own.chain(held.flatten()) {
@@ -5488,6 +5542,10 @@ fn from_file(file: &File, name: &str, seed: u64, budget: &Budget) -> Result<Impo
         };
         for prop in refs(set.args.get(4)).into_iter().filter_map(e).filter(|x| x.name == "IFCPROPERTYSINGLEVALUE") {
             let Some(raw) = text(prop.args.first()) else { continue };
+            // What a duct or an air terminal of BIMCraft's is, it is made from.
+            if by_bimcraft && crate::ifc::hvac_property(called, raw) {
+                continue;
+            }
             // What a stair is (its risers, its going), which it is made from, and the type of one BIMCraft wrote, which its own
             // set brings: no parameters of it. The rest of a stair's common sets (a fire rating, another program's type) is.
             if crate::ifc::stair_property(called, raw)
@@ -5523,6 +5581,15 @@ fn from_file(file: &File, name: &str, seed: u64, budget: &Budget) -> Result<Impo
                         Some(x) => (ParameterKind::Angle, json!((x.to_degrees() * 1e6).round() / 1e6)),
                         None => continue,
                     },
+                    // A unit's capacity in watts and an airflow, written in m³/s, in m³/h.
+                    ("IFCPOWERMEASURE", v) if ours => match real(Some(v)) {
+                        Some(x) => (ParameterKind::Number, json!(x)),
+                        None => continue,
+                    },
+                    ("IFCVOLUMETRICFLOWRATEMEASURE", v) if ours => match real(Some(v)) {
+                        Some(x) => (ParameterKind::Number, json!((x * 3600.0 * 1e3).round() / 1e3)),
+                        None => continue,
+                    },
                     ("IFCREAL" | "IFCINTEGER" | "IFCNUMERICMEASURE" | "IFCCOUNTMEASURE", v) => match real(Some(v)) {
                         Some(x) => (ParameterKind::Number, json!(x)),
                         None => continue,
@@ -5531,8 +5598,20 @@ fn from_file(file: &File, name: &str, seed: u64, budget: &Budget) -> Result<Impo
                 },
                 _ => continue,
             };
+            // A unit's capacity, an air terminal's airflow and the system either is in are its family's. Its sizes are its
+            // shape's, which came in as it was drawn: they drive nothing here, and are left.
+            let of_family = match prop.args.get(2) {
+                Some(V::Typed(t, _)) if called == crate::ifc::FAMILY_PARAMETERS && on_hvac(&m, &on) => match t.as_str() {
+                    "IFCPOWERMEASURE" => Some(crate::family::Kind::Power),
+                    "IFCVOLUMETRICFLOWRATEMEASURE" => Some(crate::family::Kind::Airflow),
+                    "IFCREAL" => Some(crate::family::Kind::Number),
+                    "IFCTEXT" => Some(crate::family::Kind::Text),
+                    _ => continue,
+                },
+                _ => None,
+            };
             // A property renamed to be a parameter's name goes back out by that name: it keeps a set only by its own.
-            let how = How { set: how.set.filter(|_| name == raw), ..how };
+            let how = How { set: how.set.filter(|_| name == raw), of_family, ..how };
             if !put(&mut m, &mut skipped, &on, &name, kind, &value, &how) {
                 break 'sets;
             }
@@ -5752,6 +5831,7 @@ fn from_file(file: &File, name: &str, seed: u64, budget: &Budget) -> Result<Impo
             params: BTreeMap::new(),
             host: None,
             panel: None,
+            hangs: None,
             void_cuts: Vec::new(),
             face_paint: Vec::new(),
         }));

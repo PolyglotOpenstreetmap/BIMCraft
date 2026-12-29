@@ -208,6 +208,7 @@ pub fn plants(m: &Model, a: &PlantingArea) -> Vec<Component> {
                 params: BTreeMap::new(),
                 host: None,
                 panel: None,
+                hangs: None,
                 void_cuts: Vec::new(),
                 face_paint: Vec::new(),
             })

@@ -12,9 +12,9 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use crate::family::{Category, ConnectorKind, Domain};
 use crate::ids::{Guid, Id};
-use crate::model::{Element, Model};
+use crate::model::{Component, Element, Model};
 
-/// A pipe: its id, its centre line's ends, its width, its system, and where its ends are among the points.
+/// A pipe or a duct: its id, its centre line's ends, its width, its system, and where its ends are among the points.
 type Pipe = (Id, [f64; 3], [f64; 3], f64, String, usize);
 /// A group being gathered: its elements, systems, domains and nodes.
 type Gathered = (BTreeSet<Id>, BTreeSet<String>, BTreeSet<Domain>, Vec<usize>);
@@ -80,7 +80,7 @@ pub struct Group {
 
 #[derive(Clone, Debug)]
 pub struct Warning {
-    /// `systems_meet`, `domains_meet`, `joined_mid_run` or `smaller_downstream`.
+    /// `systems_meet`, `domains_meet`, `joined_mid_run`, `smaller_downstream` or, of ducts, `sizes_differ`.
     pub kind: &'static str,
     pub at: Option<[f64; 3]>,
     pub elements: Vec<Id>,
@@ -158,23 +158,74 @@ fn cell(p: [f64; 3], size: f64) -> (i64, i64, i64) {
     (k(p[0]), k(p[1]), k(p[2]))
 }
 
-/// The network of the model's pipes and pipe connectors: of `system`'s pipes only (and what they join), of `level`'s
+impl Model {
+    /// The system component `c` says it is of (an air terminal, a duct fitting, a unit), as a run says its own; none when it
+    /// says nothing.
+    pub fn component_system<'a>(&'a self, c: &'a Component) -> Option<&'a str> {
+        let f = self.families.get(&c.family)?;
+        let said = [self.language.word(crate::fixtures::SYSTEM), crate::fixtures::SYSTEM];
+        let p = f.parameters.iter().find(|p| said.contains(&p.name.as_str()))?;
+        let of_type = || f.types.get(&c.type_name).and_then(|t| t.get(&p.name));
+        c.params.get(&p.name).or_else(of_type).unwrap_or(&p.value).as_str().map(str::trim).filter(|s| !s.is_empty())
+    }
+}
+
+/// What a network is of: the pipes and the pipe connectors, or the ducts and the duct connectors.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Of {
+    #[default]
+    Pipes,
+    Ducts,
+}
+
+impl Of {
+    /// One of its runs, as messages and the command's reply say it.
+    pub fn word(self) -> &'static str {
+        match self {
+            Of::Pipes => "pipe",
+            Of::Ducts => "duct",
+        }
+    }
+}
+
+/// A duct's or a duct connector's section: its diameter, or its two sides, the smaller first.
+type Section = (bool, f64, f64);
+
+fn section(width: f64, height: Option<f64>) -> Section {
+    height.map_or((true, width, width), |h| (false, width.min(h), width.max(h)))
+}
+
+fn section_said((round, a, b): Section) -> String {
+    if round { format!("{a} mm round") } else { format!("{b} x {a} mm") }
+}
+
+/// The network of the model's pipes and pipe connectors, or its ducts and duct connectors, as `of` says: of `system`'s pipes only (and what they join), of `level`'s
 /// elements only, as asked; points within `tolerance` mm are one node.
-pub fn network(m: &Model, system: Option<&str>, level: Option<Guid>, tolerance: f64) -> Result<Network, String> {
+pub fn network(m: &Model, of: Of, system: Option<&str>, level: Option<Guid>, tolerance: f64) -> Result<Network, String> {
     let tol = tolerance.clamp(1e-6, MAX_TOLERANCE);
     // The pipes, their centre lines; the components' pipe connectors, placed.
     let mut runs: Vec<Pipe> = Vec::new();
     let mut points: Vec<([f64; 3], Joint)> = Vec::new();
     let mut through: Vec<Vec<usize>> = Vec::new();
+    // The points' sections, for ducts.
+    let mut sections: HashMap<usize, Section> = HashMap::new();
+    let (joins, fittings): (ConnectorKind, &[Category]) = match of {
+        Of::Pipes => (ConnectorKind::Pipe, &[Category::PipeFitting, Category::PipeAccessory]),
+        Of::Ducts => (ConnectorKind::Duct, &[Category::DuctFitting]),
+    };
     for (id, e) in m.elements.iter() {
         let id = *id;
         match e {
-            Element::Pipe(r) => {
+            Element::Pipe(r) | Element::Duct(r) if e.category() == of.word() => {
                 if level.is_some_and(|l| l != r.level) {
                     continue;
                 }
                 let Some(g) = m.run_geom(e) else { continue };
                 runs.push((id, g.a, g.b, g.width, r.system.clone(), points.len()));
+                if of == Of::Ducts {
+                    let s = section(g.width, (!g.round).then_some(g.depth));
+                    sections.extend([(points.len(), s), (points.len() + 1, s)]);
+                }
                 points.push((g.a, Joint::RunEnd { run: id, end: false }));
                 points.push((g.b, Joint::RunEnd { run: id, end: true }));
             }
@@ -182,14 +233,16 @@ pub fn network(m: &Model, system: Option<&str>, level: Option<Guid>, tolerance: 
                 if level.is_some_and(|l| l != c.level) {
                     continue;
                 }
-                let fitting =
-                    m.families.get(&c.family).is_some_and(|f| matches!(f.category, Category::PipeFitting | Category::PipeAccessory));
+                let fitting = m.families.get(&c.family).is_some_and(|f| fittings.contains(&f.category));
                 let mut mine = Vec::new();
                 for (index, (k, at, _)) in m.component_connectors(c).into_iter().enumerate() {
-                    if k.kind != ConnectorKind::Pipe {
+                    if k.kind != joins {
                         continue;
                     }
                     let Some(at) = at else { continue };
+                    if let Some(w) = k.size.filter(|_| of == Of::Ducts) {
+                        sections.insert(points.len(), section(w, k.height));
+                    }
                     mine.push(points.len());
                     points.push((at, Joint::Connector { element: id, index, domain: k.domain }));
                 }
@@ -200,7 +253,10 @@ pub fn network(m: &Model, system: Option<&str>, level: Option<Guid>, tolerance: 
             _ => {}
         }
         if points.len() > MAX_POINTS {
-            return Err(format!("the model has more than {MAX_POINTS} pipe ends and connectors to join: ask for one `level` or `system`"));
+            return Err(format!(
+                "the model has more than {MAX_POINTS} {} ends and connectors to join: ask for one `level` or `system`",
+                of.word()
+            ));
         }
     }
     // Points within the tolerance are one node: each is compared with those in its cell and the cells round it.
@@ -244,8 +300,9 @@ pub fn network(m: &Model, system: Option<&str>, level: Option<Guid>, tolerance: 
         let (k, most) = counts.iter().enumerate().fold((0, 0), |best, (k, n)| if *n > best.1 { (k, *n) } else { best });
         let id = runs.get(k).map_or(0, |r| r.0);
         return Err(format!(
-            "the pipes lie across {total} of the plan's {SPAN} mm squares, more than the {MAX_CELLS} one query looks through for \
-             nodes along them (pipe {id} alone lies across {most}): shorten or delete pipes kilometres long, or ask for one `level`"
+            "the {0}s lie across {total} of the plan's {SPAN} mm squares, more than the {MAX_CELLS} one query looks through for \
+             nodes along them ({0} {id} alone lies across {most}): shorten or delete {0}s kilometres long, or ask for one `level`",
+            of.word()
         ));
     }
     let mut by_plan: HashMap<(i64, i64), Vec<usize>> = HashMap::new();
@@ -337,7 +394,7 @@ pub fn network(m: &Model, system: Option<&str>, level: Option<Guid>, tolerance: 
                 kind: "systems_meet",
                 at,
                 elements: elements.iter().copied().collect(),
-                message: format!("pipes of the systems {} are joined in one network", names.join(", ")),
+                message: format!("{}s of the systems {} are joined in one network", of.word(), names.join(", ")),
             });
         }
         if domains.len() > 1 {
@@ -365,11 +422,33 @@ pub fn network(m: &Model, system: Option<&str>, level: Option<Guid>, tolerance: 
                 kind: "joined_mid_run",
                 at: Some(node.at),
                 elements,
-                message: "a pipe or a connector meets another pipe along its length, with no fitting there".into(),
+                message: format!("a {0} or a connector meets another {0} along its length, with no fitting there", of.word()),
             });
         }
     }
-    // A drain (a group with a waste connector) flows down: no pipe leaving a node downhill is narrower than one coming down to it.
+    // Ducts and connectors of other sizes meeting end to end: a transition is missing.
+    let mut met: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+    for i in sections.keys() {
+        met.entry(at_point[*i]).or_default().push(*i);
+    }
+    for (n, mut here) in met {
+        here.sort_unstable();
+        let (Some(first), true) = (here.first().and_then(|i| sections.get(i)), keep[group_of[&joined.find(n)]]) else { continue };
+        let differs = |s: &Section| s.0 != first.0 || (s.1 - first.1).abs() > tol || (s.2 - first.2).abs() > tol;
+        if let Some(other) = here.iter().filter_map(|i| sections.get(i)).find(|s| differs(s)) {
+            warnings.push(Warning {
+                kind: "sizes_differ",
+                at: Some(nodes[n].at),
+                elements: here.iter().map(|i| points[*i].1.element()).collect(),
+                message: format!(
+                    "{} meets {} with no transition between: put one with `duct_fitting`",
+                    section_said(*first),
+                    section_said(*other)
+                ),
+            });
+        }
+    }
+    // A drain (a group with a waste or a condensate connector) flows down: no pipe leaving a node downhill is narrower than one coming down to it.
     let width: HashMap<Id, f64> = runs.iter().map(|(id, _, _, w, _, _)| (*id, *w)).collect();
     // Each node's pipe pieces, in the edges' order, found once for all the nodes.
     let mut pieces: Vec<Vec<usize>> = vec![Vec::new(); nodes.len()];
@@ -384,7 +463,7 @@ pub fn network(m: &Model, system: Option<&str>, level: Option<Guid>, tolerance: 
     let mut seen_drop = BTreeSet::new();
     for (n, node) in nodes.iter().enumerate() {
         let g = group_of[&joined.find(n)];
-        if !keep[g] || !members[g].2.contains(&Domain::Waste) {
+        if !keep[g] || !members[g].2.iter().any(|d| matches!(d, Domain::Waste | Domain::Condensate)) {
             continue;
         }
         let mut down: Vec<(Id, f64)> = Vec::new();

@@ -62,6 +62,8 @@ Moved from the root `CLAUDE.md`, word for word: the root keeps the rules and the
   as written, with its bodies turned into triangle meshes by IfcOpenShell, and with BIMCraft's `BIMCraft_Run` property sets taken out. Look at each
   tab, a run tool's preview, a fixture tool with its Type Selector open, Edit Type, a section across a pipe and a tray, and the 3D view with the
   walls hidden (`graphics {"view": "{3D}", "hide": ["wall"]}`), in the three looks.
+- HVAC: after touching `commands/hvac.rs`, `hangers.rs`, `ifc/hvac.rs` or its starter families, run [samples/hvac.txt](../../samples/hvac.txt), validate its
+  IFC4 and IFC2x3, and look at its plan, ceiling plan, section, 3D view and sheet ([HVAC](hvac.md)).
 - IFC import: after touching `import.rs` or `step.rs`, open the sample's IFC (`run house.ifc --cmd 'elements {}'`) and
   compare it with the sample, then the same file with its bodies turned into triangle meshes by IfcOpenShell, and a
   building written with IfcOpenShell's API. Render what came in and look at it. For what has no element (generic components),

@@ -346,6 +346,11 @@ pub const MAX_SLOPE: f64 = 75.0;
 /// uncut and without its plants, and lose them on save; a file of 21 holds none of them and needs no step.
 /// 22 also: a tag may lie vertical or along what it names (`Tag.orientation`, issue 873). An earlier build of 22 refuses a tag
 /// with the field (tags deny unknown fields); a file without it holds level tags, as before, and needs no step.
+/// 22 also: air conditioning (`docs/areas/hvac.md`): the family categories `mechanicalequipment`, `ductfitting`, `diffuser` and
+/// `hanger`, parameters of kind `power` and `airflow`, `duct` connectors with a `height` and the domains of air, refrigerant and
+/// condensate, and what a hanger holds (`Component.hangs`). A build that reads up to 21 refuses a file of 22 as newer, and an
+/// earlier build of 22 leaves such a family, its components and that field out, and lists them; a file of 21 holds none of them
+/// and needs no step.
 pub const FORMAT: u32 = 22;
 /// How far past the model a level reaches without an extent of its own, mm.
 pub const LEVEL_PAST: f64 = 1000.0;
@@ -2895,6 +2900,10 @@ pub struct Component {
     /// `at` and `offset` are worked out from (`crate::hosting`). None, it is on `level`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub host: Option<Hosted>,
+    /// A hanger's: what it holds and where on it, which its place, its rod and its size are worked out from
+    /// ([`crate::hangers`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hangs: Option<crate::hangers::Hangs>,
     /// A distribution board's electrical data: its distribution system, its mains and slots and the board that supplies it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub panel: Option<crate::electrical::Panel>,
@@ -3889,6 +3898,7 @@ macro_rules! visit_refs {
                 f(& $($m)? c.level);
                 for g in & $($m)? c.void_cuts { f(g) }
                 if let Some(Hosted { host: HostRef::Plane(g) | HostRef::Face { element: g, .. }, .. }) = & $($m)? c.host { f(g) }
+                if let Some(h) = & $($m)? c.hangs { f(& $($m)? h.host) }
                 if let Some(p) = & $($m)? c.panel
                     && let Some(g) = & $($m)? p.supply_from
                 {
@@ -7452,6 +7462,11 @@ impl Model {
             ("PVC 50", run(50.0, 50.0, true, "PVC")),
             ("PVC 110", run(110.0, 110.0, true, "PVC")),
             ("Copper 22", run(22.0, 22.0, true, "Copper")),
+            // An air conditioner's refrigerant lines, liquid and gas, by their outside diameter.
+            ("Refrigerant 6.35", run(6.35, 6.35, true, "Copper")),
+            ("Refrigerant 9.52", run(9.52, 9.52, true, "Copper")),
+            ("Refrigerant 12.7", run(12.7, 12.7, true, "Copper")),
+            ("Refrigerant 15.88", run(15.88, 15.88, true, "Copper")),
         ];
         m.types.runs.insert("pipe".into(), pipes.into_iter().map(|(n, t)| (n.to_string(), t)).collect());
         // The electrical's: PVC and steel conduits (eletrodutos), perforated trays (eletrocalhas) and wires, by their outside size.
@@ -7471,7 +7486,9 @@ impl Model {
         let ducts = [
             ("Rectangular 400 x 300", run(400.0, 300.0, false, "Metal")),
             ("Rectangular 600 x 400", run(600.0, 400.0, false, "Metal")),
+            ("Rectangular 300 x 200", run(300.0, 200.0, false, "Metal")),
             ("Round 300", run(300.0, 300.0, true, "Metal")),
+            ("Round 200", run(200.0, 200.0, true, "Metal")),
         ];
         m.types.runs.insert("duct".into(), ducts.into_iter().map(|(n, t)| (n.to_string(), t)).collect());
         let wires = [
@@ -7533,7 +7550,9 @@ impl Model {
         let ducts = [
             ("Rectangular 400 x 300", run(400.0, 300.0, false, "Metal")),
             ("Rectangular 600 x 400", run(600.0, 400.0, false, "Metal")),
+            ("Rectangular 300 x 200", run(300.0, 200.0, false, "Metal")),
             ("Round 300", run(300.0, 300.0, true, "Metal")),
+            ("Round 200", run(200.0, 200.0, true, "Metal")),
         ];
         m.types.runs.insert("duct".into(), ducts.into_iter().map(|(n, t)| (n.to_string(), t)).collect());
         let wires = [
@@ -8964,7 +8983,7 @@ impl Model {
     pub fn host_of(&self, id: impl Key) -> Option<Id> {
         let host = match self.elements.get(id)? {
             Element::Door(o) | Element::Window(o) => o.host,
-            Element::Component(c) => c.host.map(|h| h.host.guid())?,
+            Element::Component(c) => c.host.map(|h| h.host.guid()).or(c.hangs.map(|h| h.host))?,
             Element::Rebar(rb) => rb.host?,
             Element::Railing(r) => r.host?,
             Element::FramingMember(mb) => mb.host?,
@@ -13218,6 +13237,8 @@ impl Model {
                  face, or put it on another work plane with `edit_work_plane`"
             )
         }));
+        // A hanger with nothing over it to hang from, or off what it holds.
+        out.extend(self.hanger_warnings());
         // A pair Join Geometry joined that an edit has parted (T23): kept, cutting nothing. Walls found through one index.
         let mut join_index = None;
         for (id, e) in self.elements.iter() {
@@ -15708,6 +15729,7 @@ impl Model {
                 point(&who, c.at)?;
                 coord(&format!("{who} angle"), c.angle)?;
                 coord(&format!("{who} offset"), c.offset)?;
+                self.check_hanger(&who, c, f)?;
                 // Its tilt, where it has one: two unit directions square to each other, on no plane and placed by no points,
                 // which tilt a component themselves.
                 if let Some([x, z]) = c.tilt {

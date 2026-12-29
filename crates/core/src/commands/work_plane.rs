@@ -206,6 +206,7 @@ pub(super) fn component(s: &mut Session, p: &Value) -> R {
                 params,
                 host: Some(hosted),
                 panel: None,
+                hangs: None,
                 void_cuts: Vec::new(),
                 face_paint: Vec::new(),
             }
@@ -232,6 +233,7 @@ pub(super) fn component(s: &mut Session, p: &Value) -> R {
                 params,
                 host: Some(hosted),
                 panel: None,
+                hangs: None,
                 void_cuts: Vec::new(),
                 face_paint: Vec::new(),
             }
@@ -257,6 +259,7 @@ pub(super) fn component(s: &mut Session, p: &Value) -> R {
                 params,
                 host: None,
                 panel: None,
+                hangs: None,
                 void_cuts: Vec::new(),
                 face_paint: Vec::new(),
             };

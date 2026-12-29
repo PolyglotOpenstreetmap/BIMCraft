@@ -537,6 +537,7 @@ enum Tab {
     Architecture,
     Structure,
     Plumbing,
+    Hvac,
     Electrical,
     Lightning,
     Data,
@@ -574,6 +575,7 @@ fn tab_key(tab: Tab) -> u64 {
         Tab::Collaborate => 13,
         Tab::PyAddins => 14,
         Tab::Site => 15,
+        Tab::Hvac => 16,
         Tab::Plugin(i) => 100 + i as u64,
     }
 }
@@ -2277,10 +2279,11 @@ const FAMILY_BAR: f32 = 42.0;
 const OPTIONS_CARD: f32 = 32.0;
 
 /// The ribbon's tabs, in order, with the icon the Tools palette's rail gives each (the contextual tab comes after them).
-const TABS: [(Tab, &str, Icon); 15] = [
+const TABS: [(Tab, &str, Icon); 16] = [
     (Tab::Architecture, msg!("Architecture"), Icon::Wall),
     (Tab::Structure, msg!("Structure"), Icon::Beam),
     (Tab::Plumbing, msg!("Plumbing"), Icon::Pipe),
+    (Tab::Hvac, msg!("HVAC"), Icon::AirConditioner),
     (Tab::Electrical, msg!("Electrical"), Icon::Luminaire),
     (Tab::Lightning, msg!("Lightning Protection"), Icon::DownConductor),
     (Tab::Data, msg!("Data"), Icon::DataOutlet),
@@ -2298,10 +2301,11 @@ const TABS: [(Tab, &str, Icon); 15] = [
 /// The panels each built-in tab draws, for the preset editor: a panel's key is `tab:<tab>/<panel>` (`ТЗ-019`). `ribbon::panel`
 /// keeps what it draws, and these make the list complete before a tab is opened. A panel a tool, a script or a plugin adds still
 /// comes from the drawing; `Tab::Modify` lists the panels it always draws, the tool in hand adding the rest.
-const PANELS: [(Tab, &[&str]); 15] = [
+const PANELS: [(Tab, &[&str]); 16] = [
     (Tab::Architecture, &["Select", "Build", "Circulation", "Room & Area", "Opening", "Datum"]),
     (Tab::Structure, &["Select", "Structure", "Reinforcement", "Quantities", "Framing", "Foundation"]),
     (Tab::Plumbing, &["Select", "Plumbing & Piping"]),
+    (Tab::Hvac, &["Select", "Equipment", "Ducts & Terminals", "Refrigerant & Condensate", "Supports"]),
     (Tab::Electrical, &["Select", "Electrical", "Symbols", "Conduit & Wire"]),
     (Tab::Lightning, &["Select", "Capture & Descent", "Earthing"]),
     (Tab::Data, &["Select", "Outlets & Equipment", "Cabling"]),
@@ -6346,6 +6350,7 @@ impl BimApp {
             Tab::Architecture => self.architecture_tab(ui),
             Tab::Structure => self.structure_tab(ui),
             Tab::Plumbing => self.plumbing_tab(ui),
+            Tab::Hvac => self.hvac_tab(ui),
             Tab::Electrical => self.electrical_tab(ui),
             Tab::Lightning => self.lightning_tab(ui),
             Tab::Data => self.data_tab(ui),
@@ -8832,6 +8837,24 @@ impl BimApp {
             self.place_made(params);
             return;
         }
+        // What goes in a ceiling (a diffuser, a cassette) is put on the one over the point; with none there, at its own height.
+        let hvac = matches!(self.tool, Tool::Fixture("mechanical" | "diffuser"));
+        if hvac
+            && self.placing_on_work_plane()
+            && matches!(self.sheet, Sheet::Plan(_) | Sheet::Ceiling(_))
+            && self.placement_plane.is_none()
+        {
+            let at = params["at"].as_array().and_then(|a| Some(P2(a.first()?.as_f64()?, a.get(1)?.as_f64()?)));
+            if let Some((id, face)) = self.plan_level().zip(at).and_then(|(l, q)| self.session.model.face_in_plan(l, q, true)) {
+                params["host"] = json!({"face": {"element": id, "face": face.name()}});
+                if let Some(o) = params.as_object_mut() {
+                    o.remove("offset");
+                    o.remove("level");
+                }
+            }
+            self.place_made(params);
+            return;
+        }
         if self.placing_on_work_plane()
             && let Some(g) = self.placement_plane.filter(|g| self.placement_planes().iter().any(|(p, _)| p == g))
         {
@@ -9357,6 +9380,9 @@ impl BimApp {
             Tool::Camera(Some(_)) => msg!("Click what the camera looks at; its eye and target heights are the Options Bar's."),
             Tool::Column => msg!("Click to place a column, as high as the Options Bar says."),
             Tool::Run(..) | Tool::Stand(_) | Tool::Member(_) => structure::hint(&self.tool).unwrap_or_default(),
+            Tool::Fixture("hanger") => {
+                msg!("Click a duct, a pipe, a conduit, a tray or a unit: the hanger's rod reaches the structure over that point.")
+            }
             Tool::Component | Tool::Fixture(_) => msg!("Click where the component goes; Space turns it a quarter turn."),
             Tool::Stair(pts) if self.stair_shape == StairShape::Risers && pts.len() % 2 == 0 => {
                 msg!("Click the left end of the next riser, going up. Enter makes the stair of the risers drawn; Esc cancels.")

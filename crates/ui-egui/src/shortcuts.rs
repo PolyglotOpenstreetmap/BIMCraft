@@ -428,6 +428,7 @@ const TOOL_COMMANDS: &[&str] = &[
     "beam",
     "pipe",
     "duct",
+    "hanger",
     "conduit",
     "cable_tray",
     "wire",
@@ -512,6 +513,7 @@ const IMMEDIATE_COMMANDS: &[&str] = &[
     "create_group",
     "ungroup",
     "delete",
+    "duct_fitting",
     "match_properties",
     "select_by_id",
     "ids_of",
@@ -850,6 +852,8 @@ fn command_category(id: &str, menu: Option<&str>) -> Category {
         | "shared_parameters" => Category::Manage,
         "pipe"
         | "duct"
+        | "duct_fitting"
+        | "hanger"
         | "conduit"
         | "cable_tray"
         | "wire"
@@ -988,6 +992,10 @@ pub const ACTIONS: &[&str] = &[
     "Plumbing Fixture",
     "Pipe Fitting",
     "Pipe Accessory",
+    "Mechanical Equipment",
+    "Duct Fitting",
+    "Air Diffuser",
+    "Hanger",
     "Electrical Equipment",
     "Device",
     "Lighting Fixture",
@@ -3106,6 +3114,10 @@ impl BimApp {
             "Plumbing Fixture" => self.set_tool(Tool::Fixture("plumbing")),
             "Pipe Fitting" => self.set_tool(Tool::Fixture("fitting")),
             "Pipe Accessory" => self.set_tool(Tool::Fixture("accessory")),
+            "Mechanical Equipment" => self.set_tool(Tool::Fixture("mechanical")),
+            "Duct Fitting" => self.join_ducts(),
+            "Air Diffuser" => self.set_tool(Tool::Fixture("diffuser")),
+            "Hanger" => self.set_tool(Tool::Fixture("hanger")),
             "Electrical Equipment" => self.set_tool(Tool::Fixture("equipment")),
             "Device" => self.set_tool(Tool::Fixture("device")),
             "Lighting Fixture" => self.set_tool(Tool::Fixture("lighting")),

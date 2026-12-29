@@ -5126,7 +5126,7 @@ fn the_new_schedule_dialog_lists_categories_alphabetically() {
         .collect();
     assert_eq!(actual, expected);
     assert_eq!(actual.first().map(String::as_str), Some("Multi-Category"), "Multi-Category stays first");
-    assert_eq!(actual.get(1).map(String::as_str), Some("Beams"), "the first category after it");
+    assert_eq!(actual.get(1).map(String::as_str), Some("Air Diffusers"), "the first category after it");
 
     // The dialog draws its first rows in the same order.
     let mut h = app(BOX);
@@ -5208,7 +5208,7 @@ fn every_schedule_category_starts_with_a_capital_in_every_interface_language() {
 #[test]
 fn the_core_category_list_keeps_the_models_order_and_keys() {
     let categories = bimcraft_core::schedule::categories();
-    assert_eq!(categories.len(), 42, "with Fascias");
+    assert_eq!(categories.len(), 46, "with the four of air conditioning");
     assert!(categories.contains(&"wallsweep"));
     assert_eq!(categories.first().copied(), Some("propertyline"));
     assert_eq!(&categories[..4], ["propertyline", "room", "door", "window"]);
@@ -7714,6 +7714,7 @@ mod graphics;
 mod groups;
 mod guides;
 mod hardscape;
+mod hvac;
 mod inspector;
 mod korean;
 mod labels;

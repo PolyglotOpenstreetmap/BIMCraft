@@ -1,0 +1,65 @@
+# A small office with a split system and a ducted fan coil: equipment, ducts with their fittings, air terminals on the ceiling,
+# refrigerant and condensate pipes, and hangers from the slab over it. Run it with
+#   bimcraft-cli run --script samples/hvac.txt --save office.bimc
+# Every capacity, airflow and size here is an example, not a design.
+@walls = wall {"points": [[0, 0], [12000, 0], [12000, 7000], [0, 7000]], "closed": true, "height": 3400}
+@partition = wall {"points": [[8000, 0], [8000, 7000]], "height": 3400}
+floor {"boundary": [[0, 0], [12000, 0], [12000, 7000], [0, 7000]]}
+@slab = floor {"boundary": [[0, 0], [12000, 0], [12000, 7000], [0, 7000]], "offset": 3600}
+@beam = beam {"points": [[5000, 0], [5000, 7000]], "offset": 3450}
+ceiling {"boundary": [[0, 0], [8000, 0], [8000, 7000], [0, 7000]], "offset": 2500}
+
+# The open office: a ducted fan coil over the ceiling at its left end, its supply toward +x and its return behind it.
+@coil = component {"family": "Ducted Fan Coil", "type": "7.1 kW", "at": [1200, 5000], "angle": 90, "offset": 2700, "params": {"System": "Supply Air"}}
+type {"category": "duct", "name": "800 x 200", "width": 800, "depth": 200, "round": false}
+type {"category": "duct", "name": "500 x 200", "width": 500, "depth": 200, "round": false}
+
+# Supply: a main, narrowed after its first terminal, then turned toward the second.
+@main = duct {"points": [[1600, 5000], [4500, 5000]], "type": "800 x 200", "offset": 2835, "justify": "centre", "system": "Supply Air"}
+@narrow = duct {"points": [[4500, 5000], [6500, 5000]], "type": "500 x 200", "offset": 2835, "justify": "centre", "system": "Supply Air"}
+@turned = duct {"points": [[6500, 5000], [6500, 2300]], "type": "500 x 200", "offset": 2835, "justify": "centre", "system": "Supply Air"}
+@branch = duct {"points": [[3200, 5000], [3200, 2300]], "type": "500 x 200", "offset": 2835, "justify": "centre", "system": "Supply Air"}
+duct_fitting {"ids": ["@main.ids.0", "@narrow.ids.0"]}
+duct_fitting {"ids": ["@narrow.ids.0", "@turned.ids.0"]}
+duct_fitting {"ids": ["@main.ids.0", "@branch.ids.0"]}
+
+# The terminals, on the ceiling's underside.
+component {"family": "Supply Air Diffuser", "type": "450 x 450", "at": [3200, 1500], "host": {"level": "Level 1"}, "offset": 2500, "params": {"Airflow": 600}}
+component {"family": "Supply Air Diffuser", "type": "450 x 450", "at": [6500, 1500], "host": {"level": "Level 1"}, "offset": 2500, "params": {"Airflow": 600}}
+component {"family": "Return Air Grille", "type": "600 x 300", "at": [1200, 6500], "host": {"level": "Level 1"}, "offset": 2500, "params": {"Airflow": 1200}}
+
+# Down to each diffuser's neck: from rectangular to round, and an elbow. The air returns by the void over the ceiling.
+@across1 = duct {"points": [[3200, 2000], [3200, 1500]], "type": "Round 200", "offset": 2835, "justify": "centre", "system": "Supply Air"}
+@down1 = duct {"points": [[3200, 1500], [3200, 1500]], "type": "Round 200", "offset": 2835, "end_offset": 2650, "justify": "centre", "system": "Supply Air"}
+duct_fitting {"ids": ["@branch.ids.0", "@across1.ids.0"]}
+duct_fitting {"ids": ["@across1.ids.0", "@down1.ids.0"], "radius": 150}
+@across2 = duct {"points": [[6500, 2000], [6500, 1500]], "type": "Round 200", "offset": 2835, "justify": "centre", "system": "Supply Air"}
+@down2 = duct {"points": [[6500, 1500], [6500, 1500]], "type": "Round 200", "offset": 2835, "end_offset": 2650, "justify": "centre", "system": "Supply Air"}
+duct_fitting {"ids": ["@turned.ids.0", "@across2.ids.0"]}
+duct_fitting {"ids": ["@across2.ids.0", "@down2.ids.0"], "radius": 150}
+
+# The small room: a wall split, and its outdoor unit outside.
+@indoor = component {"family": "Wall Split Indoor Unit", "type": "3.5 kW", "at": [10000, 6900], "offset": 2300, "params": {"System": "Split 1"}}
+@outdoor = component {"family": "Outdoor Unit", "type": "5.0 kW", "at": [10000, 8200], "params": {"System": "Split 1"}}
+
+# Its refrigerant lines, and the condensate falling 1% to the outside.
+pipe {"points": [[10365, 7150], [10365, 7700]], "type": "Refrigerant 6.35", "offset": 2360, "justify": "centre", "system": "Refrigerant"}
+pipe {"points": [[10325, 7150], [10325, 7700]], "type": "Refrigerant 9.52", "offset": 2360, "justify": "centre", "system": "Refrigerant"}
+@drain = pipe {"points": [[1200, 5450], [1200, 6000], [300, 6000]], "type": "PVC 25", "offset": 2720, "justify": "centre", "slope": 1, "system": "Condensate"}
+
+# What hangs, and what it hangs from.
+hanger {"ids": ["@coil"]}
+hanger {"ids": ["@main.ids.0", "@narrow.ids.0", "@turned.ids.0"], "spacing": 2000}
+hanger {"ids": ["@drain.ids.0"]}
+
+# The drawings and the schedules.
+section {"start": [500, 3500], "end": [11500, 3500], "name": "HVAC Section"}
+tag {"ids": ["@coil"], "label": "Cooling Capacity", "leader": true, "offset": [900, 1100]}
+schedule {"name": "Air-Conditioning Equipment", "category": "mechanicalequipment", "fields": ["Family", "Type", "Cooling Capacity", "Airflow", "Count"]}
+schedule {"name": "Air Diffusers", "category": "diffuser", "fields": ["Family", "Type", "Airflow", "Count"]}
+@sheet = sheet {"name": "Air Conditioning", "size": "ISO A2"}
+place {"sheet": "@sheet", "view": "Level 1", "scale": 50, "at": [200, 280]}
+place {"sheet": "@sheet", "view": "HVAC Section", "scale": 50, "at": [200, 100]}
+place {"sheet": "@sheet", "view": "Air-Conditioning Equipment", "at": [470, 370]}
+place {"sheet": "@sheet", "view": "Air Diffusers", "at": [470, 310]}
+network {"category": "duct"}

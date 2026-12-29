@@ -195,6 +195,12 @@ pub fn shown_over_cut(category: &str) -> bool {
     matches!(category, "door" | "window" | "casework" | "generic")
 }
 
+/// Whether a plan shows components of `category` over its cut plane, under its top, dashed, as it does the ducts and pipes they
+/// go with; and a reflected ceiling plan, those no ceiling hides: air conditioning, most of which is over any plan's cut.
+pub fn dashed_over_cut(category: &str) -> bool {
+    crate::family::Category::HVAC.into_iter().any(|c| crate::graphics::component_category(c) == Some(category))
+}
+
 impl Model {
     /// The next level down from `level`.
     pub fn level_below(&self, level: impl Key) -> Option<Guid> {

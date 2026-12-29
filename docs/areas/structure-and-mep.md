@@ -85,7 +85,7 @@ On the desktop, Manage > Electrical Settings (`ui-egui/src/electrical.rs`) opens
 
 The discipline tabs after Structure add data to this, no engine code of their own. Plumbing: `pipe` (PI), types in PVC and copper
 (`Types::runs["pipe"]`, outside diameters, so a pipe's `width` is its diameter and its schedule says Diameter). Electrical: `conduit`
-(CN), `duct` (DU: a rectangular or round duct, written as `IfcDuctSegment`; only a Revit import makes them in practice) `cabletray` (CT, `cable_tray`: the one rectangular run) and `wire` (EW), by their outside size. Lightning protection (NBR 5419):
+(CN), `duct` (DU: a rectangular or round duct, written as `IfcDuctSegment`, the HVAC tab's: [HVAC](hvac.md)) `cabletray` (CT, `cable_tray`: the one rectangular run) and `wire` (EW), by their outside size. Lightning protection (NBR 5419):
 `downconductor` (DC, may stand: a riser down a wall) and `groundconductor` (GC), two runs of one IFC class that `BIMCraft_Run`'s `Category`
 tells apart; an air terminal, an earthing electrode and an inspection box are components of their own family categories, written as
 `IfcBuildingElementProxy` of the object type `Category::ifc` names, so the product's name (not its object type) holds `Family:Type` and
@@ -222,8 +222,8 @@ import reads them back into a connector on the family (a `Load` parameter for a 
 value for each type) so a circuit's devices keep their load through a round trip.
 
 **Connectors with a place** are where a pipe, a data cable or an earthing conductor meets a family, the first piece of the MEP
-network (#169). Besides `power` and `switch`, a connector's `kind` is `pipe`, `data` or `earthing`; `system` is only a power or a
-switch connector's. A `pipe` connector has a `domain` (`cold`, `hot`, `waste`, `vent`, `storm`, `gas`), a `flow` (`in`, `out`,
+network (#169). Besides `power` and `switch`, a connector's `kind` is `pipe`, `duct` ([HVAC](hvac.md)), `data` or `earthing`; `system` is only a power or a
+switch connector's. A `pipe` connector has a `domain` (`cold`, `hot`, `waste`, `vent`, `storm`, `gas`, `refrigerant`, `condensate`), a `flow` (`in`, `out`,
 `both` the default), `at` (mm, in the family's axes: x along it, y to its left, z up from its base), `direction` (the way its
 pipe leaves it, any length but none; worked out as a unit vector) and `size` (its DN, mm, up to `MAX_CONNECTOR_SIZE`); a `data` or
 `earthing` connector has `at` and may have the other two; an electrical one may have `at` and `direction`, never a `domain` or a

@@ -14,6 +14,7 @@ use bimcraft_i18n::ui_msg;
 pub mod classes;
 mod coverings;
 mod family_metadata;
+mod hvac;
 pub(crate) use family_metadata::FAMILY_PARAMETERS;
 mod v2x3;
 
@@ -139,6 +140,13 @@ const COVERING_COMMON: u64 = 119;
 const COVERING_COMMON_DEFINES: u64 = 114;
 const COVERING_OWN: u64 = 115;
 const COVERING_OWN_DEFINES: u64 = 116;
+/// An HVAC component's or a sloped run's property sets: its family's parameters, and IFC's own for its class.
+const HVAC_PSET: u64 = 120;
+const HVAC_DEFINES: u64 = 121;
+const HVAC_COMMON: u64 = 122;
+const HVAC_COMMON_DEFINES: u64 = 123;
+const HVAC_OCCURRENCE: u64 = 124;
+const HVAC_OCCURRENCE_DEFINES: u64 = 125;
 
 /// Site footprint metadata in curve order: Names, Guids and Levels (native GUIDs).
 pub const PROPERTY_LINES: &str = "BIMCraft_PropertyLines";
@@ -168,6 +176,7 @@ pub fn own_property(set: &str, name: &str) -> bool {
     (common && matches!(name, "LoadBearing" | "Status"))
         || (set == DEVICE_SET && matches!(name, "NumberOfPoles" | "PowerFactor" | "RatedVoltage"))
         || stair_property(set, name)
+        || hvac_property(set, name)
 }
 
 /// Whether property `name` of set `set` is one the export works out of a stair itself, in its common set and its flights':
@@ -187,6 +196,18 @@ pub fn stair_property(set: &str, name: &str) -> bool {
                 | "WaistThickness"
                 | "IsExternal"
         )
+}
+
+/// Whether property `name` of set `set` is one the export works out of air conditioning itself: what a duct, a pipe, a unit, a
+/// fitting or an air terminal is by its type and its place, never a parameter of it.
+pub fn hvac_property(set: &str, name: &str) -> bool {
+    match set {
+        "Pset_DuctSegmentTypeCommon" => matches!(name, "Reference" | "Shape" | "NominalDiameterOrWidth" | "NominalHeight"),
+        "Pset_PipeSegmentOccurrence" => name == "Gradient",
+        "Pset_UnitaryEquipmentTypeCommon" | "Pset_DuctFittingTypeCommon" | "Pset_AirTerminalTypeCommon" => name == "Reference",
+        "Pset_AirTerminalOccurrence" => matches!(name, "AirflowType" | "AirFlowRate"),
+        _ => false,
+    }
 }
 
 /// A number for `text`, the same each time: what keys a GlobalId made for a name.
@@ -2028,6 +2049,7 @@ pub(crate) fn export_with(m: &Model, reference_rooms: bool, at: Origin, schema: 
         "IFCSIUNIT(*,.PLANEANGLEUNIT.,$,.RADIAN.)",
     ]
     .map(|u| w.add(u));
+    let units: Vec<u64> = units.into_iter().chain(w.hvac_units(m)).collect();
     let units = w.add(format!("IFCUNITASSIGNMENT(({}))", refs(&units)));
     // The project's information: its status is the project's phase, and its building's name and address the building's.
     let info = m.project_info();
@@ -2695,6 +2717,7 @@ pub(crate) fn export_with(m: &Model, reference_rooms: bool, at: Origin, schema: 
                 // Where its heights are on its section, and which category it is, for a reader that finds only a class.
                 let props = [w.text_property("Justification", None, r.justify.word()), w.text_property("Category", None, e.category())];
                 w.define(ent, RUN, &props, (RUN_PROPERTIES, RUN_DEFINES), id);
+                w.hvac_run(ent, id, e, &g, &r.type_name);
             }
             // A component: its category's element, named by its family and type as Revit names them,
             // each form a closed face set styled in its material's colour.
@@ -2803,6 +2826,13 @@ pub(crate) fn export_with(m: &Model, reference_rooms: bool, at: Origin, schema: 
                     }
                 }
                 w.family_type(f, &cp.family, &cp.type_name, ent, false, None);
+                if f.category.hvac() {
+                    let values = f.values(&cp.type_name, &cp.params).unwrap_or_default();
+                    w.hvac_component(ent, id, f, &values, &label);
+                    if let Some(system) = m.component_system(cp) {
+                        systems.entry(system).or_default().push(ent);
+                    }
+                }
                 // What it's made of: its material, or the set of them.
                 let relating = match made_of.as_slice() {
                     [] => None,

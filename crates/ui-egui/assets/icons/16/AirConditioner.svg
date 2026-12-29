@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+<title>AirConditioner</title>
+<g fill="none" stroke="#353535" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">
+<rect x="1.7" y="3" width="12.6" height="6" rx="1.2" fill="none"/>
+<path d="M4 7h8 M5 11q-1.2 1.2 0 2.4 M8 11v2.6 M11 11q1.2 1.2 0 2.4" fill="none"/>
+</g>
+</svg>

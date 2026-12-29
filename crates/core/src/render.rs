@@ -837,6 +837,15 @@ impl Drawing {
         self.stroke(pts, pen, color, None, closed);
     }
     /// [`Drawing::line`], dashed.
+    /// The lines drawn since there were `from` primitives, dashed as what is overhead is.
+    fn dash_since(&mut self, from: usize) {
+        let dashes = self.dash(&DASHED);
+        for p in self.prims.iter_mut().skip(from) {
+            if let Prim::Line { dash, .. } = p {
+                dash.clone_from(&dashes);
+            }
+        }
+    }
     pub(crate) fn dashed(&mut self, pts: &[P2], pen: Pen, color: Rgb, closed: bool) {
         let pts = pts.iter().map(|p| self.view.px(*p)).collect();
         let dash = self.dash(&DASHED);
@@ -5883,7 +5892,11 @@ pub(crate) fn plan_raw(
                 // Its forms the plan's Visibility Settings leave out (F8) aren't drawn, nor hide what is under them.
                 let piece_count = pieces.len();
                 pieces.retain(|p| plan_draws(p, d.detail, range.cut));
+                let from = d.prims.len();
                 component(&mut d, m, &pieces, look.no_fill(id, false), |_, _, _| {});
+                if range.cut < bottom && crate::view_range::dashed_over_cut(crate::graphics::category_of(m, e)) {
+                    d.dash_since(from);
+                }
                 // Its painted tops' surface patterns, at Fine detail, as a floor's top shows its own; only for one the view shows.
                 let seen = || {
                     let [lo, hi] = d.view.shown();
@@ -6058,8 +6071,8 @@ pub(crate) fn plan_raw(
             d.stroke(pts, BY_CATEGORY, FAINT, dash, false);
         }
     }
-    // Looking up from its cut, a reflected ceiling plan sees the beams and columns over it, up to the ceilings: their outlines,
-    // in projection. One over a ceiling it lies above is hidden by that ceiling.
+    // Looking up from its cut, a reflected ceiling plan sees the beams, columns, ducts and air conditioning over it, up to the
+    // ceilings: their outlines, in projection. One over a ceiling it lies above is hidden by that ceiling.
     d.stage(stage::OVERHEAD);
     if up {
         // Of every element: one not drawn again may hide one that is.
@@ -6074,7 +6087,26 @@ pub(crate) fn plan_raw(
             .filter(|(z, _)| range.cut < *z && *z <= range.top)
             .collect();
         for (&id, e) in all().filter(|(id, _)| shown(**id)) {
-            if !matches!(e, Element::Beam(_)) && e.column().is_none() {
+            if let Element::Component(c) = e {
+                if !crate::view_range::dashed_over_cut(crate::graphics::category_of(m, e)) {
+                    continue;
+                }
+                let mut pieces = components.pieces(c);
+                let (bottom, top) = pieces.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), p| (lo.min(p.bottom), hi.max(p.top)));
+                if !(range.cut < top && bottom <= range.top) || ceiled(&ceilings, c.at, bottom) {
+                    continue;
+                }
+                d.drawing(Some(id));
+                d.owner = Some(id);
+                pieces.retain(|p| plan_draws(p, d.detail, range.cut));
+                // From below, the lower of its forms hides the higher.
+                for p in &mut pieces {
+                    (p.bottom, p.top) = (-p.top, -p.bottom);
+                }
+                component(&mut d, m, &pieces, look.no_fill(id, false), |_, _, _| {});
+                continue;
+            }
+            if !matches!(e, Element::Beam(_) | Element::Duct(_)) && e.column().is_none() {
                 continue;
             }
             d.drawing(Some(id));
@@ -6083,10 +6115,7 @@ pub(crate) fn plan_raw(
                 continue;
             }
             let mid = outline.iter().fold(P2(0.0, 0.0), |s, p| s + *p) * (1.0 / outline.len() as f64);
-            let hidden = ceilings
-                .iter()
-                .any(|(z, c)| *z <= bottom + TOL && geom::contains(&c.boundary, mid) && !c.openings.iter().any(|o| geom::contains(o, mid)));
-            if !hidden {
+            if !ceiled(&ceilings, mid, bottom) {
                 d.owner = Some(id);
                 d.line(&outline, BY_CATEGORY, INK, true);
             }
@@ -6730,9 +6759,15 @@ pub(crate) fn plan_finish(
 }
 
 /// Whether element `e`, its lowest point at `bottom`, is one a plan of range `r` shows over its cut plane: of a category it
-/// shows there (casework, generic models), all of it over the cut and some under the top.
+/// shows there (casework, generic models, and air conditioning, dashed), all of it over the cut and some under the top.
 fn over_cut(m: &Model, e: &Element, r: &PlanRange, bottom: f64) -> bool {
-    r.cut < bottom && bottom <= r.top && crate::view_range::shown_over_cut(crate::graphics::category_of(m, e))
+    let shown = |of: &str| crate::view_range::shown_over_cut(of) || crate::view_range::dashed_over_cut(of);
+    r.cut < bottom && bottom <= r.top && shown(crate::graphics::category_of(m, e))
+}
+
+/// Whether one of `ceilings`, each with its height, hides what stands over `at` with its lowest point at `bottom` from below.
+fn ceiled(ceilings: &[(f64, &Ceiling)], at: P2, bottom: f64) -> bool {
+    ceilings.iter().any(|(z, c)| *z <= bottom + TOL && geom::contains(&c.boundary, at) && !c.openings.iter().any(|o| geom::contains(o, at)))
 }
 
 /// A door or a window all of it over a plan's cut plane and under its top, in a wall the plane cuts: seen from below, its

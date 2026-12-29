@@ -27,13 +27,15 @@ pub(super) const GROUP_PICK: usize = 3;
 pub(super) const SHARED_PICK: usize = 4;
 
 /// Every kind a parameter may be, in the order the dialog offers them.
-pub(super) const KINDS: [Kind; 11] = [
+pub(super) const KINDS: [Kind; 13] = [
     Kind::Length,
     Kind::Number,
     Kind::Integer,
     Kind::Angle,
     Kind::Area,
     Kind::Volume,
+    Kind::Power,
+    Kind::Airflow,
     Kind::YesNo,
     Kind::Text,
     Kind::Url,
@@ -53,6 +55,8 @@ pub(super) fn kind_name(k: Kind) -> &'static str {
         Kind::Integer => "Integer",
         Kind::Area => "Area",
         Kind::Volume => "Volume",
+        Kind::Power => "Power",
+        Kind::Airflow => "Airflow",
         Kind::Url => "URL",
         Kind::FamilyType => "Family Type",
     }
@@ -77,7 +81,7 @@ pub(super) fn text_value(kind: Kind, s: &str, who: &str) -> Result<Option<Value>
     Ok(Some(match kind {
         Kind::Material | Kind::Text | Kind::Url | Kind::FamilyType => json!(s),
         Kind::YesNo => json!(matches!(s, "1" | "true" | "yes" | "Yes")),
-        Kind::Length | Kind::Number | Kind::Angle | Kind::Integer | Kind::Area | Kind::Volume => {
+        Kind::Length | Kind::Number | Kind::Angle | Kind::Integer | Kind::Area | Kind::Volume | Kind::Power | Kind::Airflow => {
             json!(s.parse::<f64>().ok().filter(|x| x.is_finite()).ok_or_else(|| tf("{}: `{}` isn't a number", &[who, s]))?)
         }
     }))

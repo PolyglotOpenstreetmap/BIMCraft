@@ -6,7 +6,10 @@
 use bimcraft_i18n::msg;
 
 use bimcraft_core::family::Category;
+use bimcraft_core::geom::P2;
+use bimcraft_core::model::{Element, Id};
 use egui::Ui;
+use serde_json::json;
 
 use crate::icons::Icon;
 use crate::structure::same_tool;
@@ -52,6 +55,35 @@ pub(crate) const FIXTURES: &[FixtureTool] = &[
         title: msg!("Place Pipe Accessory"),
         tip: msg!("Pipe Accessory (PA): a valve, where you click on a pipe's height; Space turns it"),
         icon: Icon::Accessory,
+    },
+    FixtureTool {
+        key: "mechanical",
+        kinds: &[Category::MechanicalEquipment],
+        letters: "MQ",
+        label: "Mechanical Equipment",
+        title: msg!("Place Mechanical Equipment"),
+        tip: msg!(
+            "Mechanical Equipment (MQ): an air conditioner's indoor or outdoor unit, or a fan coil, where you click; one made for a ceiling goes on the ceiling there; Space turns it"
+        ),
+        icon: Icon::AirConditioner,
+    },
+    FixtureTool {
+        key: "diffuser",
+        kinds: &[Category::Diffuser],
+        letters: "AD",
+        label: "Air Diffuser",
+        title: msg!("Place Air Diffuser"),
+        tip: msg!("Air Diffuser (AD): a supply diffuser or a return grille, where you click, on the ceiling there; Space turns it"),
+        icon: Icon::Diffuser,
+    },
+    FixtureTool {
+        key: "hanger",
+        kinds: &[Category::Hanger],
+        letters: "HG",
+        label: "Hanger",
+        title: msg!("Place Hanger"),
+        tip: msg!("Hanger (HG): click a duct, a pipe, a conduit, a tray or a unit; its rod reaches the structure over that point"),
+        icon: Icon::Hanger,
     },
     FixtureTool {
         key: "equipment",
@@ -291,6 +323,73 @@ impl BimApp {
             );
             self.buttons(ui, &[Self::fixture_button("earthing"), Self::fixture_button("inspection"), ground]);
         });
+    }
+
+    /// The HVAC tab: the units and the fan coils, the ducts with what joins them, the terminals the air leaves and returns by, the
+    /// refrigerant's and the condensate's pipes, and what all of it hangs by.
+    pub(crate) fn hvac_tab(&mut self, ui: &mut Ui) {
+        self.tools(ui, "Select", &[(Icon::Modify, "Modify", "Modify (MD): select elements", Tool::Modify)]);
+        panel(ui, msg!("Equipment"), |ui| self.buttons(ui, &[Self::fixture_button("mechanical")]));
+        panel(ui, msg!("Ducts & Terminals"), |ui| {
+            let duct = (
+                Icon::Duct,
+                "Duct",
+                msg!("Duct (DU): click its start and its end; a chain of clicks makes a duct for each step"),
+                Tool::Run("duct", None),
+            );
+            self.buttons(ui, &[duct]);
+            let tip = msg!(
+                "Duct Fitting (DF): an elbow, a tee or a transition between the two or three selected ducts, sized from them and the ducts trimmed to it"
+            );
+            if big_button(ui, Icon::Fitting, "Duct Fitting", false, tip).clicked() {
+                self.join_ducts();
+            }
+            self.buttons(ui, &[Self::fixture_button("diffuser")]);
+        });
+        panel(ui, msg!("Refrigerant & Condensate"), |ui| {
+            let pipe = (
+                Icon::Pipe,
+                "Pipe",
+                msg!("Pipe (PI): click its start and its end; a chain of clicks makes a pipe for each step"),
+                Tool::Run("pipe", None),
+            );
+            self.buttons(ui, &[pipe]);
+        });
+        panel(ui, msg!("Supports"), |ui| self.buttons(ui, &[Self::fixture_button("hanger")]));
+    }
+
+    /// The fitting between the selected ducts, which is then what's selected.
+    pub(crate) fn join_ducts(&mut self) {
+        let m = &self.session.model;
+        let ducts: Vec<_> = self.selection.iter().copied().filter(|id| matches!(m.elements.get(*id), Some(Element::Duct(_)))).collect();
+        if !(2..=3).contains(&ducts.len()) {
+            self.status = Status {
+                text: t("Select the two ducts to join, or the three of a tee, then Duct Fitting.").into(),
+                error: true,
+                folders: Vec::new(),
+            };
+            return;
+        }
+        if let Some(made) = self.run("duct_fitting", json!({"ids": ducts})) {
+            self.selection = made["id"].as_u64().into_iter().collect();
+        }
+    }
+
+    /// The Hanger tool's click at plan point `at` on element `on`: a hanger of the picked type there.
+    pub(crate) fn hang(&mut self, on: Option<Id>, at: P2) {
+        let (Some(id), Some((family, ty))) = (on, self.placing()) else {
+            self.status = Status {
+                text: t("Click the duct, the pipe, the conduit, the tray or the unit the hanger holds.").into(),
+                error: true,
+                folders: Vec::new(),
+            };
+            return;
+        };
+        if let Some(made) = self.run("hanger", json!({"ids": [id], "at": [[at.0, at.1]], "family": family, "type": ty}))
+            && let Some(said) = made["warnings"][0].as_str()
+        {
+            self.status = Status { text: said.into(), error: true, folders: Vec::new() };
+        }
     }
 
     /// The Plumbing tab: Revit's Plumbing & Piping panel, a pipe, the fixtures that go on it and what joins and stops it.

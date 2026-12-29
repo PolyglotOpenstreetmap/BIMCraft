@@ -24,7 +24,7 @@ use crate::rooms::Rooms;
 use crate::units::Units;
 
 /// What a field holds, and so how a schedule shows it and a formula reads it: text, a number, a
-/// length (mm), an area (m²), a volume (m³), or yes or no (1 or 0 to a formula).
+/// length (mm), an area (m²), a volume (m³), a power (W), an airflow (m³/h), or yes or no (1 or 0 to a formula).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Kind {
@@ -35,6 +35,22 @@ pub enum Kind {
     Area,
     Volume,
     YesNo,
+    /// Watts, shown in kW or Btu/h.
+    Power,
+    /// Cubic metres per hour, shown in m³/h or cfm.
+    Airflow,
+}
+
+impl Kind {
+    /// Whether its values are numbers a schedule can total, compare and work with.
+    pub fn numeric(self) -> bool {
+        matches!(self, Kind::Number | Kind::Length | Kind::Area | Kind::Volume | Kind::Power | Kind::Airflow)
+    }
+
+    /// Whether its values are shown in a unit, which a field's format may hide.
+    pub fn has_units(self) -> bool {
+        self.numeric() && self != Kind::Number
+    }
 }
 
 /// How a column's heading and cells line up in their cells.
@@ -908,6 +924,10 @@ const WEIGHT: Own = (msg!("Weight"), Kind::Number, From::Key("weight_kg"));
 /// The room a component stands in (`room_number`, `room_name` in its JSON), as Revit's Room: Number and Room: Name.
 const ROOM_NUMBER: Own = (msg!("Room Number"), Kind::Text, From::Key("room_number"));
 const ROOM_NAME: Own = (msg!("Room Name"), Kind::Text, From::Key("room_name"));
+/// A run's centre line's heights over its level, and the percent it falls along it.
+const START_HEIGHT: Own = (msg!("Start Height"), Kind::Length, From::Key("start_height"));
+const END_HEIGHT: Own = (msg!("End Height"), Kind::Length, From::Key("end_height"));
+const SLOPE: Own = (msg!("Slope (%)"), Kind::Number, From::Key("slope"));
 const VOLUME: Own = (msg!("Volume"), Kind::Volume, From::Key("volume_m3"));
 /// A graded toposolid's earthworks against the ground it was graded from (`site::cutfill`).
 const CUT: Own = (msg!("Cut"), Kind::Volume, From::Key("cut_m3"));
@@ -955,6 +975,32 @@ const SHARED: (&str, usize, &[Own]) = (
         REBAR_RATIO,
     ],
 );
+
+/// A component's own fields.
+const COMPONENT: &[Own] = &[
+    FAMILY,
+    TYPE,
+    LEVEL,
+    COUNT,
+    PHASE_CREATED,
+    PHASE_DEMOLISHED,
+    DESIGN_OPTION,
+    ROOM_NUMBER,
+    ROOM_NAME,
+    // Its height over its level (its Schedule Level, for one on a plane), what it is on, and how far off that.
+    ("Elevation from Level", Kind::Length, From::Key("offset")),
+    ("Work Plane", Kind::Text, From::Key("work_plane")),
+    ("Offset from Host", Kind::Length, From::Key("offset_from_host")),
+    ("Host", Kind::Number, From::Ref("host_element")),
+    // A distribution board's, by the names of Revit's parameters.
+    ("Distribution System", Kind::Text, From::Key("distribution_system")),
+    ("Mains", Kind::Number, From::Key("mains")),
+    ("Max #1 Pole Breakers", Kind::Number, From::Key("slots")),
+    ("Supply From", Kind::Number, From::Ref("supply_from")),
+    SHARED_EAST,
+    SHARED_NORTH,
+    SHARED_ELEVATION,
+];
 
 /// Each category's own fields, and how many of them, from the first, its schedule shows unless it
 /// chooses.
@@ -1260,6 +1306,9 @@ const OWN: &[(&str, usize, &[Own])] = &[
             PHASE_CREATED,
             PHASE_DEMOLISHED,
             DESIGN_OPTION,
+            START_HEIGHT,
+            END_HEIGHT,
+            SLOPE,
         ],
     ),
     (
@@ -1279,7 +1328,26 @@ const OWN: &[(&str, usize, &[Own])] = &[
         ],
     ),
     ("cabletray", 7, &[ID, TYPE, LEVEL, SYSTEM, LENGTH, WIDTH, DEPTH, COUNT, PHASE_CREATED, PHASE_DEMOLISHED, DESIGN_OPTION]),
-    ("duct", 7, &[ID, TYPE, LEVEL, SYSTEM, LENGTH, WIDTH, DEPTH, COUNT, PHASE_CREATED, PHASE_DEMOLISHED, DESIGN_OPTION]),
+    (
+        "duct",
+        7,
+        &[
+            ID,
+            TYPE,
+            LEVEL,
+            SYSTEM,
+            LENGTH,
+            WIDTH,
+            DEPTH,
+            COUNT,
+            PHASE_CREATED,
+            PHASE_DEMOLISHED,
+            DESIGN_OPTION,
+            START_HEIGHT,
+            END_HEIGHT,
+            SLOPE,
+        ],
+    ),
     (
         "cable",
         6,
@@ -1382,34 +1450,12 @@ const OWN: &[(&str, usize, &[Own])] = &[
             ("Host", Kind::Number, From::Ref("host_element")),
         ],
     ),
-    (
-        "component",
-        4,
-        &[
-            FAMILY,
-            TYPE,
-            LEVEL,
-            COUNT,
-            PHASE_CREATED,
-            PHASE_DEMOLISHED,
-            DESIGN_OPTION,
-            ROOM_NUMBER,
-            ROOM_NAME,
-            // Its height over its level (its Schedule Level, for one on a plane), what it is on, and how far off that.
-            ("Elevation from Level", Kind::Length, From::Key("offset")),
-            ("Work Plane", Kind::Text, From::Key("work_plane")),
-            ("Offset from Host", Kind::Length, From::Key("offset_from_host")),
-            ("Host", Kind::Number, From::Ref("host_element")),
-            // A distribution board's, by the names of Revit's parameters.
-            ("Distribution System", Kind::Text, From::Key("distribution_system")),
-            ("Mains", Kind::Number, From::Key("mains")),
-            ("Max #1 Pole Breakers", Kind::Number, From::Key("slots")),
-            ("Supply From", Kind::Number, From::Ref("supply_from")),
-            SHARED_EAST,
-            SHARED_NORTH,
-            SHARED_ELEVATION,
-        ],
-    ),
+    ("component", 4, COMPONENT),
+    // The air conditioning's components, a schedule each, with the parameters of their own families alone.
+    ("mechanicalequipment", 4, COMPONENT),
+    ("diffuser", 4, COMPONENT),
+    ("ductfitting", 4, COMPONENT),
+    ("hanger", 4, COMPONENT),
     (
         "stair",
         7,
@@ -1548,7 +1594,7 @@ pub fn built() -> Vec<&'static str> {
             !matches!(
                 *c,
                 "room" | "level" | "mass" | "massfloor" | "framingmember" | "wallsweep" | "fascia" | "propertyline" | "planting" | "sheet"
-            )
+            ) && of_family(c).is_none()
         })
         .collect()
 }
@@ -1566,6 +1612,16 @@ fn own(cat: &str) -> (usize, &'static [Own]) {
     OWN.iter().chain(MORE).chain(std::iter::once(&SHARED)).find(|(c, _, _)| *c == cat).map_or((0, &[][..]), |(_, n, f)| (*n, *f))
 }
 
+/// The category of family a schedule of `cat` lists the components of, where it is of one.
+fn of_family(cat: &str) -> Option<family::Category> {
+    family::Category::HVAC.into_iter().find(|c| crate::graphics::component_category(*c) == Some(cat))
+}
+
+/// Whether component `e` is of a family of `category`.
+fn is_of(m: &Model, e: &Element, category: family::Category) -> bool {
+    matches!(e, Element::Component(c) if m.families.get(&c.family).is_some_and(|f| f.category == category))
+}
+
 /// Whether `name` is one of category `cat`'s own fields.
 pub fn own_field(cat: &str, name: &str) -> bool {
     own(cat).1.iter().any(|(n, _, _)| *n == name)
@@ -1581,7 +1637,9 @@ pub fn fields(m: &Model, cat: &str) -> Vec<(String, Kind)> {
             out.push((n.to_string(), k));
         }
     };
-    for (n, p) in m.parameters.iter().filter(|(_, p)| p.categories.iter().any(|c| c == cat)) {
+    let kind = of_family(cat);
+    let held = if kind.is_some() { "component" } else { cat };
+    for (n, p) in m.parameters.iter().filter(|(_, p)| p.categories.iter().any(|c| c == held)) {
         add(
             n,
             match p.kind {
@@ -1594,8 +1652,8 @@ pub fn fields(m: &Model, cat: &str) -> Vec<(String, Kind)> {
             },
         );
     }
-    if cat == "component" {
-        for p in m.families.values().flat_map(|f| &f.parameters) {
+    if held == "component" {
+        for p in m.families.values().filter(|f| kind.is_none_or(|k| f.category == k)).flat_map(|f| &f.parameters) {
             add(
                 &p.name,
                 match p.kind {
@@ -1604,6 +1662,8 @@ pub fn fields(m: &Model, cat: &str) -> Vec<(String, Kind)> {
                     family::Kind::Volume => Kind::Volume,
                     family::Kind::Area => Kind::Area,
                     family::Kind::YesNo => Kind::YesNo,
+                    family::Kind::Power => Kind::Power,
+                    family::Kind::Airflow => Kind::Airflow,
                     family::Kind::Material | family::Kind::Text | family::Kind::Url | family::Kind::FamilyType => Kind::Text,
                 },
             );
@@ -1662,6 +1722,8 @@ pub(crate) fn holding(k: Kind) -> &'static str {
         Kind::Area => "an area",
         Kind::Volume => "a volume",
         Kind::YesNo => "yes or no",
+        Kind::Power => "a power",
+        Kind::Airflow => "an airflow",
     }
 }
 
@@ -1773,7 +1835,7 @@ pub fn check(m: &Model, sc: &Schedule) -> Result<(), String> {
             check_format(&who, fmt, Some(kind))?;
         }
         if let Some(fmt) = &f.total_format {
-            if !matches!(kind, Kind::Number | Kind::Length | Kind::Area | Kind::Volume) {
+            if !kind.numeric() {
                 return Err(format!("{who} holds {}; only numbers, lengths, areas and volumes have a format", holding(kind)));
             }
             check_format(&who, fmt, Some(kind))?;
@@ -1872,9 +1934,7 @@ pub fn check(m: &Model, sc: &Schedule) -> Result<(), String> {
     for name in formulas.keys() {
         follow(name, &formulas, &kinds, &unknown, &mut Vec::new(), &mut depths)?;
     }
-    if let Some(f) = fields.iter().find(|f| {
-        (f.total || f.middle) && !matches!(kinds.get(f.name.as_str()), Some(Kind::Number | Kind::Length | Kind::Area | Kind::Volume))
-    }) {
+    if let Some(f) = fields.iter().find(|f| (f.total || f.middle) && !kinds.get(f.name.as_str()).is_some_and(|k| k.numeric())) {
         let k = kinds.get(f.name.as_str()).copied().unwrap_or_default();
         return Err(format!("field `{}` holds {}; only numbers, lengths and areas total or average", f.name, holding(k)));
     }
@@ -1900,7 +1960,7 @@ pub const CELL_PADDING_MM: std::ops::RangeInclusive<f64> = 0.0..=50.0;
 /// Whether `fmt` is a sound field format for a field holding `kind` (none when unknown, as in a named schedule style).
 fn check_format(who: &str, fmt: &FieldFormat, kind: Option<Kind>) -> Result<(), String> {
     if let Some(kind) = kind
-        && !matches!(kind, Kind::Number | Kind::Length | Kind::Area | Kind::Volume)
+        && !kind.numeric()
     {
         return Err(format!("{who} holds {}; only numbers, lengths, areas and volumes have a format", holding(kind)));
     }
@@ -2108,9 +2168,7 @@ fn check_conditional(rules: &[ConditionalFormat], fields: &[Field], kinds: &BTre
             },
             (_, Kind::Text, Value::String(s)) => s.chars().count() <= MAX_TEXT,
             (_, Kind::YesNo, Value::Bool(_)) => true,
-            (_, Kind::Number | Kind::Length | Kind::Area | Kind::Volume, v) => {
-                v.as_f64().is_some_and(|x| x.is_finite() && x.abs() <= MAX_COORD)
-            }
+            (_, k, v) if k.numeric() => v.as_f64().is_some_and(|x| x.is_finite() && x.abs() <= MAX_COORD),
             _ => false,
         };
         if !fits {
@@ -2141,9 +2199,7 @@ fn check_filter(flt: &Filter, kinds: &BTreeMap<&str, Kind>, unknown: &dyn Fn(&st
         },
         (_, Kind::Text, Value::String(s)) => s.chars().count() <= MAX_TEXT,
         (_, Kind::YesNo, Value::Bool(_)) => true,
-        (_, Kind::Number | Kind::Length | Kind::Area | Kind::Volume, v) => {
-            v.as_f64().is_some_and(|x| x.is_finite() && x.abs() <= MAX_COORD)
-        }
+        (_, k, v) if k.numeric() => v.as_f64().is_some_and(|x| x.is_finite() && x.abs() <= MAX_COORD),
         _ => false,
     };
     if !fits {
@@ -2151,6 +2207,8 @@ fn check_filter(flt: &Filter, kinds: &BTreeMap<&str, Kind>, unknown: &dyn Fn(&st
             Kind::Length => " (mm)",
             Kind::Area => " (m²)",
             Kind::Volume => " (m³)",
+            Kind::Power => " (W)",
+            Kind::Airflow => " (m³/h)",
             _ => "",
         };
         return Err(format!("{who}: it compares {}{unit}, not {}", holding(k), flt.value));
@@ -2185,8 +2243,11 @@ pub fn picks(m: &Model, cats: &[String], rules: &[Filter]) -> BTreeSet<Id> {
     let mut out = BTreeSet::new();
     let rooms = Rooms::new(m);
     for (&id, e) in &m.elements {
-        let Some(of) = kinds.get(e.category()) else { continue };
-        let mut row = Row { m, e, cat: e.category(), json: element_json_with(m, id, &rooms), formulas: &formulas, done: BTreeMap::new() };
+        // A component also by its family's category, where the rules name that.
+        let own = crate::graphics::category_of(m, e);
+        let cat = if kinds.contains_key(own) { own } else { e.category() };
+        let Some(of) = kinds.get(cat) else { continue };
+        let mut row = Row { m, e, cat, json: element_json_with(m, id, &rooms), formulas: &formulas, done: BTreeMap::new() };
         if rules.iter().all(|f| keeps(f, &row.get(&f.field), of.get(&f.field).copied(), m.units)) {
             out.insert(id);
         }
@@ -2358,7 +2419,7 @@ impl Row<'_> {
         {
             return serde_json::json!(fine(x / 1e6));
         }
-        let cat = self.cat;
+        let cat = if of_family(self.cat).is_some() { "component" } else { self.cat };
         if let Some(p) = m.parameters.get(name).filter(|p| p.categories.iter().any(|c| c == cat)) {
             return match crate::parameters::value_of(m, self.e, name, p) {
                 Some(v) => v.clone(),
@@ -2457,6 +2518,10 @@ fn sources<'a>(m: &'a Model, sc: &Schedule, cat: &str) -> Vec<(Id, &'a Element, 
     }
     if cat == "planting" {
         return crate::plants::schedule::rows(m);
+    }
+    if let Some(of) = of_family(cat) {
+        let rooms = Rooms::new(m);
+        return m.elements.iter().filter(|(_, e)| is_of(m, e, of)).map(|(id, e)| (*id, e, element_json_with(m, *id, &rooms))).collect();
     }
     if cat != "massfloor" {
         let rooms = Rooms::new(m);
@@ -2883,6 +2948,8 @@ pub fn heading_shown(units: Units, display: &crate::units::DisplayUnits, show: U
             Kind::Length if !units.imperial() => Some(units.name()),
             Kind::Area => Some(display.area(units, 0.0).1),
             Kind::Volume => Some(display.volume(units, 0.0).1),
+            Kind::Power => Some(units.power(0.0).1),
+            Kind::Airflow => Some(units.airflow(0.0).1),
             _ => None,
         },
         _ => None,
@@ -2924,6 +2991,8 @@ pub fn units_shown(display: &crate::units::DisplayUnits, fallback: bool, kind: K
         Kind::Length => Some(crate::units::Quantity::Length),
         Kind::Area => Some(crate::units::Quantity::Area),
         Kind::Volume => Some(crate::units::Quantity::Volume),
+        // A power or an airflow alone says nothing: kW or Btu/h, m³/h or cfm.
+        Kind::Power | Kind::Airflow => return true,
         _ => None,
     };
     quantity.and_then(|q| display.options(q).show_units).unwrap_or(fallback)
@@ -2984,6 +3053,14 @@ fn shown_places(show: Show<'_>, kind: Kind, places: Option<u8>, thousands: bool,
             let (volume, unit) = display.volume(units, v.as_f64().unwrap_or(0.0) * 1e9);
             let number = group(format!("{:.*}", usize::from(places.unwrap_or(3)), volume), thousands);
             with_unit(number, unit, show_units)
+        }
+        (v, Kind::Power | Kind::Airflow) if v.is_number() => {
+            let x = v.as_f64().unwrap_or(0.0);
+            let (n, unit) = if kind == Kind::Power { units.power(x) } else { units.airflow(x) };
+            // Kilowatts to the hundredth, the rest to the whole, unless its format says.
+            let d = usize::from(places.unwrap_or(if kind == Kind::Power && !units.imperial() { 2 } else { 0 }));
+            let scale = 10f64.powi(d as i32);
+            with_unit(group(format!("{:.*}", d, (n * scale).round() / scale + 0.0), thousands), unit, show_units)
         }
         (Value::Number(x), _) => match places {
             Some(d) => {

@@ -45,6 +45,8 @@ pub fn kind_name(kind: Holds) -> &'static str {
         Holds::Integer => "Integer",
         Holds::Area => "Area",
         Holds::Volume => "Volume",
+        Holds::Power => "Power",
+        Holds::Airflow => "Airflow",
         Holds::Url => "URL",
         Holds::FamilyType => "Family Type",
     }

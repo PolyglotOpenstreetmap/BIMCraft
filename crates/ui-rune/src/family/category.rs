@@ -3,13 +3,17 @@
 
 use bimcraft_core::family::Category;
 
-pub const CATEGORIES: [Category; 20] = [
+pub const CATEGORIES: [Category; 24] = [
     Category::Furniture,
     Category::Casework,
     Category::Plumbing,
     Category::Drain,
     Category::PipeFitting,
     Category::PipeAccessory,
+    Category::MechanicalEquipment,
+    Category::DuctFitting,
+    Category::Diffuser,
+    Category::Hanger,
     Category::Equipment,
     Category::Outlet,
     Category::Switch,
@@ -35,6 +39,10 @@ pub fn label(c: Category) -> &'static str {
         Category::Drain => "Drains",
         Category::PipeFitting => "Pipe Fittings",
         Category::PipeAccessory => "Pipe Accessories",
+        Category::MechanicalEquipment => "Mechanical Equipment",
+        Category::DuctFitting => "Duct Fittings",
+        Category::Diffuser => "Air Diffusers",
+        Category::Hanger => "Hangers",
         Category::Equipment => "Electrical Equipment",
         Category::Outlet => "Outlets",
         Category::Switch => "Switches",

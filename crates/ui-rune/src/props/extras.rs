@@ -113,6 +113,9 @@ pub fn family_groups(m: &Model, ids: &[Id], all: &[Value]) -> Vec<Group> {
         let (kind, editor) = match p.kind {
             Holds::Length => (Kind::Length, Editor::Text { hint: "" }),
             Holds::Number | Holds::Angle | Holds::Integer | Holds::Area | Holds::Volume => (Kind::Number, Editor::Text { hint: "" }),
+            // As the family stores them.
+            Holds::Power => (Kind::Number, Editor::Text { hint: "W" }),
+            Holds::Airflow => (Kind::Number, Editor::Text { hint: "m³/h" }),
             Holds::Text | Holds::Url => (Kind::Text, Editor::Text { hint: "" }),
             Holds::YesNo => (Kind::Flag, Editor::Check(val.as_f64().is_some_and(|x| x != 0.0))),
             Holds::Material => {

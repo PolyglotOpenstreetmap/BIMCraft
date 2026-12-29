@@ -90,8 +90,9 @@ pub fn symbol(part: Part) -> Result<Symbol, String> {
 }
 
 /// The kinds Create > Connectors places, each with its button's key and name, in English.
-pub const KINDS: [(ConnectorKind, &str, &str); 5] = [
+pub const KINDS: [(ConnectorKind, &str, &str); 6] = [
     (ConnectorKind::Pipe, "connector-pipe", "Pipe Connector"),
+    (ConnectorKind::Duct, "connector-duct", "Duct Connector"),
     (ConnectorKind::Power, "connector-power", "Power Connector"),
     (ConnectorKind::Switch, "connector-switch", "Switch Connector"),
     (ConnectorKind::Data, "connector-data", "Data Connector"),
@@ -101,8 +102,8 @@ pub const KINDS: [(ConnectorKind, &str, &str); 5] = [
 /// A new connector of `kind` for a family of `category`, placed at the family's origin with what its kind needs to be whole: a pipe's
 /// facing down, 15 mm, cold water (a fitting's or accessory's takes its pipe's); a device's balanced, 220 V.
 pub fn connector(kind: ConnectorKind, category: Category) -> Connector {
-    let fitting = matches!(category, Category::PipeFitting | Category::PipeAccessory);
-    let pipe = kind == ConnectorKind::Pipe;
+    let fitting = matches!(category, Category::PipeFitting | Category::PipeAccessory | Category::DuctFitting);
+    let (pipe, air) = (kind == ConnectorKind::Pipe, kind == ConnectorKind::Duct);
     Connector {
         id: Default::default(),
         pinned: false,
@@ -114,11 +115,16 @@ pub fn connector(kind: ConnectorKind, category: Category) -> Connector {
             ConnectorKind::Switch => Some(ConnectorSystem::Switch),
             _ => None,
         },
-        domain: (pipe && !fitting).then_some(Domain::Cold),
+        domain: match kind {
+            ConnectorKind::Pipe if !fitting => Some(Domain::Cold),
+            ConnectorKind::Duct if !fitting => Some(Domain::Supply),
+            _ => None,
+        },
         flow: Flow::Both,
         at: Some([Expr::Number(0.0), Expr::Number(0.0), Expr::Number(0.0)]),
-        direction: pipe.then_some([Expr::Number(0.0), Expr::Number(0.0), Expr::Number(-1.0)]),
-        size: pipe.then_some(Expr::Number(15.0)),
+        direction: (pipe || air).then_some([Expr::Number(0.0), Expr::Number(0.0), Expr::Number(-1.0)]),
+        size: (pipe || air).then_some(Expr::Number(if air { 200.0 } else { 15.0 })),
+        height: None,
         poles: 1,
         voltage: Expr::Number(if kind.electrical() { 220.0 } else { 0.0 }),
         load_va: Load::One(Expr::Number(0.0)),

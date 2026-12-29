@@ -3,7 +3,7 @@
 A client asked for the complementary-project tabs Revit users know: structure (estrutural), plumbing and drainage
 (hidrossanitário), electrical (elétrico), lightning protection (SPDA) and data and voice (lógica, dados e voz). This note
 is how BIMCraft builds all five with as little new machinery as possible. All five are built, each a follow-up that added data
-to what is described here, not new engine code. The rules in [CLAUDE.md](../CLAUDE.md) apply
+to what is described here, not new engine code. [HVAC](areas/hvac.md) came after them, the same way, with fittings and hangers. The rules in [CLAUDE.md](../CLAUDE.md) apply
 to all of it (everything is a command, `Model::check` validates, the core has no UI, clean-room).
 
 ## What the five have in common
@@ -58,7 +58,8 @@ in `model::run_arm!` and a row to each table below:
 | Category | Tab | Revit's name |
 |---|---|---|
 | `beam`, `stripfooting` | Structure | Structural Framing, Structural Foundation: Wall |
-| `pipe` | Plumbing | Pipe |
+| `pipe` | Plumbing, HVAC | Pipe |
+| `duct` | HVAC | Duct |
 | `conduit`, `cabletray`, `wire` | Electrical | Conduit, Cable Tray, Wire |
 | `downconductor`, `groundconductor` | SPDA | (none: Revit has no lightning protection) |
 | `cable` | Data | Wire / Cable Tray |
@@ -132,6 +133,7 @@ and says so.
 |---|---|---|
 | **Structure** / Estrutura / Estructura | Column CL, Beam BM, Floor (Structural) SB; Foundation: Isolated FI, Wall FW (Revit's FT is Filters here) | pilar, viga, laje, sapata, sapata corrida, baldrame |
 | **Plumbing** / Hidrossanitário / Fontanería | Pipe PI, Plumbing Fixture PX, Pipe Fitting PF, Pipe Accessory PA (built) | tubulação, peça sanitária, ramal, prumada, água fria (NBR 5626), esgoto (NBR 8160) |
+| **HVAC** / Climatização / Climatización | Mechanical Equipment MQ, Duct DU, Duct Fitting DF, Air Diffuser AD, Pipe PI, Hanger HG (built) | evaporadora, condensadora, duto, difusor, grelha, linha frigorígena, dreno, suporte |
 | **Electrical** / Elétrico / Eléctrico | Conduit CN, Cable Tray CT, Wire EW, Electrical Equipment EE, Lighting Fixture LF, Device DV (built) | eletroduto, eletrocalha, quadro de distribuição, luminária, tomada, circuito (NBR 5410) |
 | **Lightning Protection (SPDA)** / SPDA / SPDA | Air Terminal AT, Down Conductor DC, Earthing Electrode EG, Inspection Box IB, Earthing Conductor GC (built) | captor, condutor de descida, haste de aterramento, caixa de inspeção, malha (NBR 5419) |
 | **Data** / Lógica, Dados e Voz / Datos y Voz | Data Outlet DT, Voice Outlet VO, Rack RK, Patch Panel PB, Cable Tray CT, Cabling CB (built) | ponto de dados, ponto de voz, rack, patch panel, cabeamento estruturado (NBR 14565) |

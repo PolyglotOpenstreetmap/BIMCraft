@@ -876,6 +876,7 @@ fn boxes(
                 adaptive: None,
                 host: None,
                 panel: None,
+                hangs: None,
                 void_cuts: Vec::new(),
                 face_paint: Vec::new(),
             })

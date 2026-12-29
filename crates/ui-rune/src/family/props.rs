@@ -84,6 +84,7 @@ pub enum Field {
     ConnectorDomain,
     ConnectorFlow,
     ConnectorSize,
+    ConnectorHeight,
     ConnectorAt(usize),
     ConnectorDirection(usize),
     ConnectorPoles,
@@ -133,6 +134,7 @@ impl Field {
             | ConnectorDomain
             | ConnectorFlow
             | ConnectorSize
+            | ConnectorHeight
             | ConnectorAt(_)
             | ConnectorDirection(_)
             | ConnectorPoles

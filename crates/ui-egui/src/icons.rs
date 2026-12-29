@@ -110,6 +110,10 @@ icon_names! {
     Fixture,
     Fitting,
     Accessory,
+    Duct,
+    AirConditioner,
+    Diffuser,
+    Hanger,
     Conduit,
     CableTray,
     Wire,
@@ -1076,6 +1080,37 @@ pub fn outlines(icon: Icon, compact: bool) -> Vec<Outline> {
             g.closed(&[(21.0, 10.0), (21.0, 20.0), (12.0, 15.0)]);
             g.line(&[(12.0, 15.0), (12.0, 5.0)]);
             g.line(&[(8.0, 5.0), (16.0, 5.0)]);
+        }
+        Icon::Duct => {
+            // A length of rectangular duct in the round: its open end and the edges running back.
+            g.closed(&[(3.0, 10.0), (12.0, 10.0), (12.0, 20.0), (3.0, 20.0)]);
+            g.line(&[(3.0, 10.0), (12.0, 4.0), (21.0, 4.0), (12.0, 10.0)]);
+            g.line(&[(21.0, 4.0), (21.0, 14.0), (12.0, 20.0)]);
+        }
+        Icon::AirConditioner => {
+            // A wall unit, its vane, and the air falling from it.
+            g.closed(&[(3.0, 4.0), (21.0, 4.0), (21.0, 12.0), (3.0, 12.0)]);
+            g.line(&[(6.0, 9.0), (18.0, 9.0)]);
+            for x in [7.0, 12.0, 17.0] {
+                g.cubic([(x, 15.0), (x + 2.0, 17.0), (x - 2.0, 19.0), (x, 21.0)]);
+            }
+        }
+        Icon::Diffuser => {
+            // A square ceiling diffuser from under: its rings, and the corners they fold at.
+            g.closed(&[(3.0, 3.0), (21.0, 3.0), (21.0, 21.0), (3.0, 21.0)]);
+            g.closed(&[(8.0, 8.0), (16.0, 8.0), (16.0, 16.0), (8.0, 16.0)]);
+            g.line(&[(3.0, 3.0), (8.0, 8.0)]);
+            g.line(&[(21.0, 3.0), (16.0, 8.0)]);
+            g.line(&[(21.0, 21.0), (16.0, 16.0)]);
+            g.line(&[(3.0, 21.0), (8.0, 16.0)]);
+        }
+        Icon::Hanger => {
+            // A trapeze: the slab, two rods, and the duct on the bar.
+            g.line(&[(3.0, 3.0), (21.0, 3.0)]);
+            g.line(&[(5.0, 3.0), (5.0, 20.0)]);
+            g.line(&[(19.0, 3.0), (19.0, 20.0)]);
+            g.line(&[(3.0, 20.0), (21.0, 20.0)]);
+            g.closed(&[(8.0, 11.0), (16.0, 11.0), (16.0, 20.0), (8.0, 20.0)]);
         }
         Icon::Conduit => {
             // A bent electrical tube with concentric inner and outer bends.

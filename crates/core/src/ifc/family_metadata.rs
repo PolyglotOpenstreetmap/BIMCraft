@@ -36,7 +36,7 @@ pub(super) struct Property {
     value: String,
 }
 
-fn properties(f: &Family, values: &BTreeMap<String, Val>, type_only: bool) -> Vec<Property> {
+pub(super) fn properties(f: &Family, values: &BTreeMap<String, Val>, type_only: bool) -> Vec<Property> {
     f.parameters
         .iter()
         .filter(|p| !type_only || !p.instance)
@@ -47,6 +47,9 @@ fn properties(f: &Family, values: &BTreeMap<String, Val>, type_only: bool) -> Ve
                 (Kind::Angle, Val::Number(x)) => ("IFCPLANEANGLEMEASURE", ratio(x.to_radians())),
                 (Kind::Area, Val::Number(x)) => ("IFCAREAMEASURE", ratio(x / 1e6)),
                 (Kind::Volume, Val::Number(x)) => ("IFCVOLUMEMEASURE", ratio(x / 1e9)),
+                (Kind::Power, Val::Number(x)) => ("IFCPOWERMEASURE", ratio(*x)),
+                // Cubic metres per second, the unit the file declares for it.
+                (Kind::Airflow, Val::Number(x)) => ("IFCVOLUMETRICFLOWRATEMEASURE", ratio(x / 3600.0)),
                 (Kind::Integer, Val::Number(x)) => ("IFCINTEGER", (*x as i64).to_string()),
                 (Kind::YesNo, Val::Number(x)) => ("IFCBOOLEAN", if *x == 0.0 { ".F." } else { ".T." }.into()),
                 (Kind::Text | Kind::Material | Kind::Url, Val::Text(t)) => ("IFCTEXT", s(t)),
@@ -59,7 +62,7 @@ fn properties(f: &Family, values: &BTreeMap<String, Val>, type_only: bool) -> Ve
 }
 
 impl Step {
-    fn family_property_ids(&mut self, props: &[Property]) -> Vec<u64> {
+    pub(super) fn family_property_ids(&mut self, props: &[Property]) -> Vec<u64> {
         props.iter().map(|p| self.typed_property(&p.name, p.measure, &p.value)).collect()
     }
 
