@@ -199,17 +199,19 @@ fn file_menu(h: &mut Harness<BimApp>, menu: &str, item: &str) {
 /// File > New > Family…'s category `name`, then OK: the row in the dialog, under its "Category:", not a ribbon button of the name.
 fn new_family_of(h: &mut Harness<BimApp>, name: &str) {
     file_menu(h, "New", "Family…");
-    let top = h.get_by_label("Category:").rect().top();
-    let row = |h: &Harness<BimApp>| {
-        h.get_all_by_label(name).map(|n| n.rect()).filter(|r| r.top() > top).min_by(|a, b| a.top().total_cmp(&b.top())).unwrap()
+    // The dialog's own row begins where its "Category:" does; a label of the name elsewhere in the window doesn't. The list
+    // may be longer than the window: scrolled to, as a user would.
+    let left = h.get_by_label("Category:").rect().left();
+    let rows = |h: &Harness<BimApp>| -> Vec<egui::Rect> {
+        h.get_all_by_label(name).map(|n| n.rect()).filter(|r| (r.left() - left).abs() < 1.0).collect()
     };
-    // It may lie below the list's fold: scrolled to, as a user would.
-    let below = row(h);
-    if let Some(n) = h.get_all_by_label(name).find(|n| n.rect() == below) {
+    let before = rows(h);
+    assert_eq!(before.len(), 1, "the category's row: {before:?}");
+    if let Some(n) = h.get_all_by_label(name).find(|n| n.rect() == before[0]) {
         n.scroll_to_me();
     }
     h.run();
-    let at = row(h).center();
+    let at = rows(h)[0].center();
     click_at(h, at);
     press_near(h, "OK", "Category:");
 }
