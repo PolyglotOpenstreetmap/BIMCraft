@@ -5542,6 +5542,10 @@ fn from_file(file: &File, name: &str, seed: u64, budget: &Budget) -> Result<Impo
         };
         for prop in refs(set.args.get(4)).into_iter().filter_map(e).filter(|x| x.name == "IFCPROPERTYSINGLEVALUE") {
             let Some(raw) = text(prop.args.first()) else { continue };
+            // A device's poles are its connector's, which was read above.
+            if called == "Pset_ElectricalDeviceCommon" && raw == "NumberOfPoles" && on.iter().all(|p| draws.contains_key(p)) {
+                continue;
+            }
             // What a duct or an air terminal of BIMCraft's is, it is made from.
             if by_bimcraft && crate::ifc::hvac_property(called, raw) {
                 continue;

@@ -8851,6 +8851,8 @@ impl BimApp {
                     o.remove("offset");
                     o.remove("level");
                 }
+            } else if let Some(f) = self.placing().and_then(|(family, _)| self.session.model.families.get(&family)) {
+                params["offset"] = json!(f.default_elevation);
             }
             self.place_made(params);
             return;

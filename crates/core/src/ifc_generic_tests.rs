@@ -172,12 +172,13 @@ fn what_has_no_element_comes_in_as_a_generic_component_of_its_class_and_goes_bac
     assert_eq!(r["elements"]["duct"], 1, "{r}");
     // The terrain, a closed solid with a top, is the ground: a toposolid.
     assert_eq!(r["elements"]["component"], 6, "{r}");
-    assert_eq!(r["generic"], 6, "{r}");
+    // The elbow is a duct fitting, a category of its own.
+    assert_eq!(r["generic"], 5, "{r}");
+    assert_eq!(s.model.families["Elbow"].category, crate::family::Category::DuctFitting);
     assert_eq!(r["elements"]["toposolid"], 1, "{r}");
     let classes = |c: &str, p: &str| json!({"class": c, "predefined": p});
     let want = BTreeMap::from([
         ("Cladding:Stone".to_string(), classes("IFCCOVERING", "CLADDING")),
-        ("Elbow:90".to_string(), classes("IFCDUCTFITTING", "BEND")),
         ("System Panel:Glazed".to_string(), classes("IFCPLATE", "CURTAIN_PANEL")),
         ("Mullion:50 x 150".to_string(), classes("IFCMEMBER", "MULLION")),
         // A product of its own type, as its object type says, remembers it.
@@ -238,7 +239,7 @@ fn what_has_no_element_comes_in_as_a_generic_component_of_its_class_and_goes_bac
     let again = run(&mut s, "open", json!({"path": out}));
     let _ = std::fs::remove_file(&out);
     assert_eq!(again["elements"], r["elements"], "{again}");
-    assert_eq!(again["generic"], 6, "{again}");
+    assert_eq!(again["generic"], 5, "{again}");
     assert_eq!(generics(&mut s), want);
 }
 

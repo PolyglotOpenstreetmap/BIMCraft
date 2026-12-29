@@ -35,10 +35,14 @@ fn the_tab_draws_two_ducts_and_an_elbow_between_them() {
     // With nothing selected the button says what it wants, and changes nothing.
     let before = steps(&h);
     h.state_mut().selection.clear();
+    press(&mut h, "HVAC");
     press(&mut h, "Duct Fitting");
     assert!(h.state().status.error && steps(&h) == before, "{}", h.state().status.text);
 
+    // Selecting them brings Modify | Ducts to the front, as selecting anything does.
     h.state_mut().selection = ducts.into_iter().collect();
+    h.run();
+    press(&mut h, "HVAC");
     press(&mut h, "Duct Fitting");
     assert_eq!(steps(&h), before + 1, "one undo step: {}", h.state().status.text);
     let made = of(&h, Category::DuctFitting);

@@ -53,7 +53,7 @@ hanger {"ids": ["@main.ids.0", "@narrow.ids.0", "@turned.ids.0"], "spacing": 200
 hanger {"ids": ["@drain.ids.0"]}
 
 # The drawings and the schedules.
-section {"start": [500, 3500], "end": [11500, 3500], "name": "HVAC Section"}
+section {"start": [-600, 3500], "end": [12600, 3500], "name": "HVAC Section"}
 tag {"ids": ["@coil"], "label": "Cooling Capacity", "leader": true, "offset": [900, 1100]}
 schedule {"name": "Air-Conditioning Equipment", "category": "mechanicalequipment", "fields": ["Family", "Type", "Cooling Capacity", "Airflow", "Count"]}
 schedule {"name": "Air Diffusers", "category": "diffuser", "fields": ["Family", "Type", "Airflow", "Count"]}

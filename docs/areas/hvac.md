@@ -40,7 +40,8 @@ Btu/h and cfm (`Units::power`, `Units::airflow`). Typed, `kW`, `W`, `Btu/h`, `TR
 
 `fixtures.rs` (`air_conditioning`) draws a wall split's indoor unit, a cassette, an outdoor unit, a ducted fan coil, a supply diffuser, a
 return grille and a wall register. Capacity is a type parameter, `Airflow` a type's on equipment and an instance's on a terminal, and
-`System` an instance's on both. `default_elevation` is the height each stands at when it is given none. Their refrigerant (liquid and
+`System` an instance's on both. `default_elevation` is the height each stands at when it is given none: by the `component` command
+for those that stand on a level, by the tab's tools for those made for a ceiling too. Their refrigerant (liquid and
 gas), condensate, duct and power connectors are where the lines leave them.
 
 What goes in a ceiling is work plane-based, its face at z = 0 on the ceiling's underside. The tab's tools put it on the ceiling over the

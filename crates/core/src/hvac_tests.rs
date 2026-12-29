@@ -547,6 +547,18 @@ fn a_plan_dashes_what_is_overhead_and_a_ceiling_plan_sees_what_no_ceiling_hides(
     for (what, id) in [("elbow", elbow), ("diffuser", diffuser), ("duct", bare)] {
         assert!(lines(&plan, id).1, "the {what} overhead is dashed: {:?}", lines(&plan, id));
     }
+    // An elbow's curves are each one line, dashed along it: in short edges of their own they would draw solid.
+    let longest = plan
+        .prims
+        .iter()
+        .zip(&plan.owners)
+        .filter(|(_, o)| **o == Some(elbow))
+        .filter_map(|(p, _)| match p {
+            crate::render::Prim::Line { pts, .. } => Some(pts.len()),
+            _ => None,
+        })
+        .max();
+    assert!(longest > Some(5), "{longest:?}");
     let (n, dashed) = lines(&plan, outdoor);
     assert!(n > 0 && !dashed, "what is under the cut isn't");
 

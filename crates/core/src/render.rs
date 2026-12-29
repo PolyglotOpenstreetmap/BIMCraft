@@ -837,14 +837,45 @@ impl Drawing {
         self.stroke(pts, pen, color, None, closed);
     }
     /// [`Drawing::line`], dashed.
-    /// The lines drawn since there were `from` primitives, dashed as what is overhead is.
+    /// The lines drawn since there were `from` primitives, dashed as what is overhead is. Those that run on from one another are
+    /// one line first, so a curve's short edges, each shorter than a dash, don't draw it solid.
     fn dash_since(&mut self, from: usize) {
         let dashes = self.dash(&DASHED);
-        for p in self.prims.iter_mut().skip(from) {
-            if let Prim::Line { dash, .. } = p {
+        // In step with the primitives, which it may be shorter than.
+        self.subs.resize(self.prims.len(), None);
+        let mut kept = from;
+        for i in from..self.prims.len() {
+            let joined = kept > from && self.parts[i] == self.parts[kept - 1] && self.pens[i] == self.pens[kept - 1] && {
+                let (before, rest) = self.prims.split_at_mut(i);
+                match (before.get_mut(kept - 1), rest.first()) {
+                    (
+                        Some(Prim::Line { pts: a, color: ca, closed: false, .. }),
+                        Some(Prim::Line { pts: b, color: cb, closed: false, .. }),
+                    ) if ca == cb && a.last().zip(b.first()).is_some_and(|(p, q)| (p.0 - q.0).abs() < 1e-2 && (p.1 - q.1).abs() < 1e-2) => {
+                        a.extend(b.iter().skip(1).copied());
+                        true
+                    }
+                    _ => false,
+                }
+            };
+            if joined {
+                continue;
+            }
+            self.prims.swap(kept, i);
+            self.owners.swap(kept, i);
+            self.parts.swap(kept, i);
+            self.pens.swap(kept, i);
+            self.subs.swap(kept, i);
+            if let Some(Prim::Line { dash, .. }) = self.prims.get_mut(kept) {
                 dash.clone_from(&dashes);
             }
+            kept += 1;
         }
+        self.prims.truncate(kept);
+        self.owners.truncate(kept);
+        self.parts.truncate(kept);
+        self.pens.truncate(kept);
+        self.subs.truncate(kept);
     }
     pub(crate) fn dashed(&mut self, pts: &[P2], pen: Pen, color: Rgb, closed: bool) {
         let pts = pts.iter().map(|p| self.view.px(*p)).collect();
