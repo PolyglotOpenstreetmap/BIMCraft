@@ -133,8 +133,23 @@ pub fn category_of(id: &str) -> Option<&'static str> {
         "cabling" => "cable",
         "down_conductor" => "downconductor",
         "ground_conductor" => "groundconductor",
-        "component" | "plumbing_fixture" | "drain" | "outlet" | "switch" | "lighting" | "pipe_fitting" | "pipe_accessory" | "equipment"
-        | "air_terminal" | "earthing" | "inspection_box" | "data_outlet" | "voice_outlet" | "rack" | "patch_panel" | "mechanical_equipment"
+        "component"
+        | "plumbing_fixture"
+        | "drain"
+        | "outlet"
+        | "switch"
+        | "lighting"
+        | "pipe_fitting"
+        | "pipe_accessory"
+        | "equipment"
+        | "air_terminal"
+        | "earthing"
+        | "inspection_box"
+        | "data_outlet"
+        | "voice_outlet"
+        | "rack"
+        | "patch_panel"
+        | "mechanical_equipment"
         | "air_diffuser" => "component",
         _ => return None,
     })

@@ -43,10 +43,7 @@ pub const TOOLS: &[(&str, &[(&str, &str)])] = &[
             ("pipe_accessory", "Pipe Accessory"),
         ],
     ),
-    (
-        "HVAC",
-        &[("mechanical_equipment", "Mechanical Equipment"), ("duct", "Duct"), ("air_diffuser", "Air Diffuser")],
-    ),
+    ("HVAC", &[("mechanical_equipment", "Mechanical Equipment"), ("duct", "Duct"), ("air_diffuser", "Air Diffuser")]),
     (
         "Electrical",
         &[
