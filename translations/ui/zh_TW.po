@@ -4570,7 +4570,7 @@ msgstr ""
 msgid "Checking for updates…"
 msgstr "正在檢查更新…"
 
-#: crates/core/src/commands.rs:7458
+#: crates/core/src/commands.rs:7443
 #: crates/core/src/import.rs:5919
 msgid "Checking the model"
 msgstr ""
@@ -8095,7 +8095,7 @@ msgstr ""
 msgid "Density: `{}` is not kg/m³"
 msgstr ""
 
-#: crates/core/src/commands.rs:23309
+#: crates/core/src/commands.rs:23294
 msgid "Dependent"
 msgstr "相關"
 
@@ -8201,7 +8201,7 @@ msgstr "分離頂部/底部"
 msgid "Detach Top/Base: the tops and bases of the walls and columns their own again"
 msgstr ""
 
-#: crates/core/src/commands.rs:23102
+#: crates/core/src/commands.rs:23087
 #: crates/ui-egui/src/draw.rs:713
 #: crates/ui-egui/src/editor/document.rs:900
 #: crates/ui-egui/src/editor/document.rs:945
@@ -12529,7 +12529,7 @@ msgstr ""
 #: crates/ui-egui/src/properties.rs:4208
 #: crates/ui-egui/src/properties.rs:5855
 #: crates/ui-egui/src/railingtype.rs:997
-#: crates/ui-rune/src/options.rs:408
+#: crates/ui-rune/src/options.rs:423
 msgid "Height"
 msgstr "高度"
 
@@ -20541,7 +20541,7 @@ msgstr ""
 msgid "Plant Library: Sources and Licences"
 msgstr ""
 
-#: crates/core/src/commands.rs:8685
+#: crates/core/src/commands.rs:8670
 msgid "Plant List"
 msgstr ""
 
@@ -21353,7 +21353,7 @@ msgid "Properties over the Project Browser on the left, every panel and tool sho
 msgstr ""
 
 #: crates/core/src/commands.rs:1008
-#: crates/core/src/commands.rs:14651
+#: crates/core/src/commands.rs:14636
 #: crates/ui-egui/src/site/toposolid.rs:111
 msgid "Property Line"
 msgstr ""
@@ -21776,8 +21776,8 @@ msgstr ""
 msgid "Reading the IFC file"
 msgstr ""
 
-#: crates/core/src/commands.rs:7390
-#: crates/core/src/commands.rs:7415
+#: crates/core/src/commands.rs:7375
+#: crates/core/src/commands.rs:7400
 msgid "Reading the file"
 msgstr ""
 
@@ -29554,7 +29554,7 @@ msgid "Topology: {} ({} triangles)"
 msgstr ""
 
 #: crates/core/src/commands.rs:1058
-#: crates/core/src/commands.rs:14734
+#: crates/core/src/commands.rs:14719
 #: crates/core/src/site/graded.rs:97
 #: crates/core/src/site/import.rs:414
 #: crates/core/src/site/split.rs:329
@@ -30121,7 +30121,7 @@ msgstr ""
 #: crates/ui-egui/src/lib.rs:1687
 #: crates/ui-egui/src/lib.rs:1695
 #: crates/ui-egui/src/properties.rs:4017
-#: crates/ui-rune/src/options.rs:405
+#: crates/ui-rune/src/options.rs:420
 #: crates/ui-rune/src/props/panel.rs:424
 msgid "Unconnected"
 msgstr "未連接"
@@ -30380,11 +30380,11 @@ msgstr ""
 msgid "Unlock alignment"
 msgstr "解鎖對齊"
 
-#: crates/core/src/commands.rs:23682
+#: crates/core/src/commands.rs:23667
 msgid "Unnamed"
 msgstr "未命名"
 
-#: crates/core/src/commands.rs:7432
+#: crates/core/src/commands.rs:7417
 msgid "Unpacking the project"
 msgstr ""
 
@@ -32311,7 +32311,7 @@ msgstr ""
 msgid "`{}` is not a slope from 1 to 50%"
 msgstr ""
 
-#: crates/ui-rune/src/options.rs:341
+#: crates/ui-rune/src/options.rs:356
 msgid "`{}` is not a slope in degrees"
 msgstr ""
 
@@ -32330,7 +32330,7 @@ msgid "`{}` is not a volume"
 msgstr ""
 
 #: crates/ui-rune/src/app/family/adaptive.rs:327
-#: crates/ui-rune/src/options.rs:223
+#: crates/ui-rune/src/options.rs:238
 msgid "`{}` is not a {}"
 msgstr ""
 
