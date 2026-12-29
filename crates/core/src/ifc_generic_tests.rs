@@ -138,6 +138,10 @@ fn generics(s: &mut Session) -> BTreeMap<String, Value> {
     for e in components["elements"].as_array().into_iter().flatten() {
         let family = e["family"].as_str().unwrap_or_default().to_string();
         let f = run(s, "family", json!({"name": family}));
+        // A duct fitting is of a category of its own, which its class is.
+        if f["family"]["category"] == "ductfitting" {
+            continue;
+        }
         assert_eq!(f["family"]["category"], "generic", "{f}");
         let key = format!("{family}:{}", e["type"].as_str().unwrap_or_default());
         out.entry(key).or_insert_with(|| f["family"]["ifc"].clone());

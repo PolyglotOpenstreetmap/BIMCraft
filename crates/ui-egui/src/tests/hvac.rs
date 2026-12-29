@@ -94,3 +94,22 @@ fn a_hanger_goes_on_the_duct_clicked_and_says_when_nothing_is_over_it() {
     assert!(made[0].1.hangs.is_some());
     assert!(h.state().status.error, "nothing over it holds it: {}", h.state().status.text);
 }
+
+/// The HVAC tab over the sample office in the three looks, to look at: run with `BIMCRAFT_HVAC_UI_DUMP` a folder.
+#[test]
+fn the_hvac_tab_in_three_looks() {
+    let Ok(folder) = std::env::var("BIMCRAFT_HVAC_UI_DUMP") else { return };
+    std::fs::create_dir_all(&folder).unwrap();
+    for (name, dark, light_canvas) in [("light", false, false), ("dark", true, false), ("dark-ui-light-canvas", true, true)] {
+        let mut h = app(include_str!("../../../../samples/hvac.txt"));
+        h.ctx.set_theme(if dark { egui::ThemePreference::Dark } else { egui::ThemePreference::Light });
+        h.state_mut().light_canvas = light_canvas;
+        h.set_size(vec2(1600., 1000.));
+        let coil = of(&h, Category::MechanicalEquipment)[0].0;
+        h.state_mut().selection = vec![coil];
+        h.run();
+        press(&mut h, "HVAC");
+        h.run();
+        h.render().unwrap().save(std::path::Path::new(&folder).join(format!("hvac-{name}.png"))).unwrap();
+    }
+}

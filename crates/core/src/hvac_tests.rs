@@ -608,3 +608,16 @@ pub(crate) fn sweep_payloads(s: &mut Session) -> Vec<(&'static str, Value)> {
         ("delete", json!({"ids": [c]})),
     ]
 }
+
+#[test]
+fn the_sample_office_builds_with_no_warning_and_hangs_from_what_is_over_it() {
+    let mut s = Session::new();
+    s.script(include_str!("../../../samples/hvac.txt")).unwrap();
+    let warned = s.model.warnings();
+    assert!(warned.is_empty(), "{warned:?}");
+    let hangers: Vec<_> = s.model.elements.values().filter(|e| matches!(e, Element::Component(c) if c.hangs.is_some())).collect();
+    assert_eq!(hangers.len(), 9);
+    let sheet =
+        run(&mut s, "render", json!({"view": "A101", "path": std::env::temp_dir().join(format!("hvac-{}.png", std::process::id()))}));
+    let _ = std::fs::remove_file(sheet["path"].as_str().unwrap());
+}
