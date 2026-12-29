@@ -82,6 +82,8 @@ fn scatter_offers_the_family_it_placed_last() {
     let ground = h.state().selection.clone();
     press(&mut h, "Scatter");
     pick(&mut h, Role::ComboBox, "Family");
+    h.get_by_label("Chair").scroll_to_me();
+    h.run();
     press(&mut h, "Chair");
     press(&mut h, "OK");
     assert!(!ids(&h, "component").is_empty(), "{}", h.state().status.text);

@@ -200,8 +200,17 @@ fn file_menu(h: &mut Harness<BimApp>, menu: &str, item: &str) {
 fn new_family_of(h: &mut Harness<BimApp>, name: &str) {
     file_menu(h, "New", "Family…");
     let top = h.get_by_label("Category:").rect().top();
-    let row = h.get_all_by_label(name).map(|n| n.rect()).filter(|r| r.top() > top).min_by(|a, b| a.top().total_cmp(&b.top()));
-    click_at(h, row.expect("the category is listed").center());
+    let row = |h: &Harness<BimApp>| {
+        h.get_all_by_label(name).map(|n| n.rect()).filter(|r| r.top() > top).min_by(|a, b| a.top().total_cmp(&b.top())).unwrap()
+    };
+    // It may lie below the list's fold: scrolled to, as a user would.
+    let below = row(h);
+    if let Some(n) = h.get_all_by_label(name).find(|n| n.rect() == below) {
+        n.scroll_to_me();
+    }
+    h.run();
+    let at = row(h).center();
+    click_at(h, at);
     press_near(h, "OK", "Category:");
 }
 

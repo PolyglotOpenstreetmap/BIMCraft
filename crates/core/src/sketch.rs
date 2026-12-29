@@ -2261,7 +2261,9 @@ mod hostile_tests {
         let f = s.execute("floor", &json!({"boundary": [[0, 0], [4000, 0], [4000, 4000], [0, 4000]]})).unwrap()["id"].clone();
         let (r, steps) = timed(&mut s, "modify", &json!({"id": f, "sketch": circles(100, 1.0e6, 1000.0)}));
         assert!(r.unwrap_err().contains("straight pieces"));
-        assert!(steps <= 1_000, "{steps} steps");
+        // The circles aren't solved, which would take a hundred times this: what is spent is the starter families' own sketches,
+        // checked with the model.
+        assert!(steps <= 3_000, "{steps} steps");
     }
 
     #[test]

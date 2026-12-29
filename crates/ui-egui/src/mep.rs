@@ -60,7 +60,7 @@ pub(crate) const FIXTURES: &[FixtureTool] = &[
         key: "mechanical",
         kinds: &[Category::MechanicalEquipment],
         letters: "MQ",
-        label: "Mechanical Equipment",
+        label: msg!("Mechanical Equipment"),
         title: msg!("Place Mechanical Equipment"),
         tip: msg!(
             "Mechanical Equipment (MQ): an air conditioner's indoor or outdoor unit, or a fan coil, where you click; one made for a ceiling goes on the ceiling there; Space turns it"
@@ -71,7 +71,7 @@ pub(crate) const FIXTURES: &[FixtureTool] = &[
         key: "diffuser",
         kinds: &[Category::Diffuser],
         letters: "AD",
-        label: "Air Diffuser",
+        label: msg!("Air Diffuser"),
         title: msg!("Place Air Diffuser"),
         tip: msg!("Air Diffuser (AD): a supply diffuser or a return grille, where you click, on the ceiling there; Space turns it"),
         icon: Icon::Diffuser,
@@ -80,7 +80,7 @@ pub(crate) const FIXTURES: &[FixtureTool] = &[
         key: "hanger",
         kinds: &[Category::Hanger],
         letters: "HG",
-        label: "Hanger",
+        label: msg!("Hanger"),
         title: msg!("Place Hanger"),
         tip: msg!("Hanger (HG): click a duct, a pipe, a conduit, a tray or a unit; its rod reaches the structure over that point"),
         icon: Icon::Hanger,

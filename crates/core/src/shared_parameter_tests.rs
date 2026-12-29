@@ -268,6 +268,8 @@ fn every_data_type_name_reads_as_its_kind() {
         Kind::YesNo,
         Kind::Url,
         Kind::Material,
+        Kind::Power,
+        Kind::Airflow,
     ] {
         let (datatype, category) = shared_parameters::datatype(kind, None).unwrap_or_default();
         assert_eq!(shared_parameters::kind_of(&datatype, &category), Some((kind, None)), "{kind:?} written as {datatype}");
@@ -276,7 +278,7 @@ fn every_data_type_name_reads_as_its_kind() {
         let (datatype, category) = shared_parameters::datatype(Kind::FamilyType, Some(cat)).unwrap_or_default();
         assert_eq!(shared_parameters::kind_of(&datatype, &category), Some((Kind::FamilyType, Some(cat))), "{cat:?}");
     }
-    for unknown in ["CURRENCY", "HVAC_AIR_FLOW", "autodesk.spec.aec.hvac:airFlow-2.0.0", "", "text"] {
+    for unknown in ["CURRENCY", "HVAC_PRESSURE", "autodesk.spec.aec.hvac:pressure-2.0.0", "", "text"] {
         assert_eq!(shared_parameters::kind_of(unknown, ""), None, "{unknown}");
     }
     // A family type of a category the file says no number BIMCraft knows: the kind, and no category.

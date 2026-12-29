@@ -1590,6 +1590,10 @@ msgstr "Согласиться и запросить у агента"
 msgid "Agree and send"
 msgstr "Согласиться и отправить"
 
+#: crates/ui-egui/src/mep.rs:74
+msgid "Air Diffuser"
+msgstr ""
+
 #: crates/ui-egui/src/mep.rs:76
 msgid "Air Diffuser (AD): a supply diffuser or a return grille, where you click, on the ceiling there; Space turns it"
 msgstr ""
@@ -12400,6 +12404,7 @@ msgid "Handing the session to {}…"
 msgstr "Передача сеанса пользователю {}…"
 
 #: crates/core/src/commands.rs:2107
+#: crates/ui-egui/src/mep.rs:83
 msgid "Hanger"
 msgstr ""
 
@@ -15903,6 +15908,7 @@ msgid "Mechanical"
 msgstr "Механика"
 
 #: crates/ui-egui/src/editor.rs:1437
+#: crates/ui-egui/src/mep.rs:63
 msgid "Mechanical Equipment"
 msgstr ""
 

@@ -1590,6 +1590,10 @@ msgstr "Concordar e perguntar ao agente"
 msgid "Agree and send"
 msgstr "Concordar e enviar"
 
+#: crates/ui-egui/src/mep.rs:74
+msgid "Air Diffuser"
+msgstr "Difusor de ar"
+
 #: crates/ui-egui/src/mep.rs:76
 msgid "Air Diffuser (AD): a supply diffuser or a return grille, where you click, on the ceiling there; Space turns it"
 msgstr ""
@@ -9022,7 +9026,7 @@ msgstr ""
 #: crates/core/src/commands.rs:2091
 #: crates/ui-egui/src/mep.rs:344
 msgid "Duct Fitting"
-msgstr ""
+msgstr "Conexão de duto"
 
 #: crates/ui-egui/src/mep.rs:342
 msgid "Duct Fitting (DF): an elbow, a tee or a transition between the two or three selected ducts, sized from them and the ducts trimmed to it"
@@ -12344,7 +12348,7 @@ msgstr "Placa de gesso"
 
 #: crates/ui-egui/src/lib.rs:2286
 msgid "HVAC"
-msgstr ""
+msgstr "Climatização"
 
 #: crates/core/src/schedule.rs:1420
 #: crates/ui-egui/src/plants.rs:508
@@ -12400,8 +12404,9 @@ msgid "Handing the session to {}…"
 msgstr "Passando a sessão para {}…"
 
 #: crates/core/src/commands.rs:2107
+#: crates/ui-egui/src/mep.rs:83
 msgid "Hanger"
-msgstr ""
+msgstr "Suporte"
 
 #: crates/ui-egui/src/mep.rs:85
 msgid "Hanger (HG): click a duct, a pipe, a conduit, a tray or a unit; its rod reaches the structure over that point"
@@ -15903,8 +15908,9 @@ msgid "Mechanical"
 msgstr ""
 
 #: crates/ui-egui/src/editor.rs:1437
+#: crates/ui-egui/src/mep.rs:63
 msgid "Mechanical Equipment"
-msgstr ""
+msgstr "Equipamento mecânico"
 
 #: crates/ui-egui/src/mep.rs:66
 msgid "Mechanical Equipment (MQ): an air conditioner's indoor or outdoor unit, or a fan coil, where you click; one made for a ceiling goes on the ceiling there; Space turns it"
@@ -34877,7 +34883,7 @@ msgstr "Vista 3D"
 #: crates/ui-rune/src/props/names.rs:38
 msgctxt "category"
 msgid "Air Diffuser"
-msgstr ""
+msgstr "Difusor de ar"
 
 #: crates/ui-egui/src/lang.rs:360
 #: crates/ui-rune/src/props/names.rs:40
@@ -35020,7 +35026,7 @@ msgstr "Duto"
 #: crates/ui-rune/src/props/names.rs:37
 msgctxt "category"
 msgid "Duct Fitting"
-msgstr ""
+msgstr "Conexão de duto"
 
 #: crates/ui-egui/src/lang.rs:406
 #: crates/ui-rune/src/props/names.rs:81
@@ -35109,7 +35115,7 @@ msgstr "Eixo"
 #: crates/ui-rune/src/props/names.rs:39
 msgctxt "category"
 msgid "Hanger"
-msgstr ""
+msgstr "Suporte"
 
 #: crates/ui-egui/src/lang.rs:404
 msgctxt "category"
@@ -35162,7 +35168,7 @@ msgstr ""
 #: crates/ui-rune/src/props/names.rs:36
 msgctxt "category"
 msgid "Mechanical Equipment"
-msgstr ""
+msgstr "Equipamento mecânico"
 
 #: crates/ui-egui/src/lang.rs:422
 #: crates/ui-rune/src/props/names.rs:94
@@ -35731,7 +35737,7 @@ msgstr ""
 #: crates/ui-rune/src/props/names.rs:36
 msgctxt "category-plural"
 msgid "Mechanical Equipment"
-msgstr ""
+msgstr "Equipamento mecânico"
 
 #: crates/ui-egui/src/lang.rs:422
 #: crates/ui-rune/src/props/names.rs:94
