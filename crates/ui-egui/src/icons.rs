@@ -42,6 +42,7 @@ icon_names! {
     Gutter,
     Soffit,
     Downspout,
+    Connection,
     SweepHorizontal,
     SweepVertical,
     SweepRestart,
@@ -3452,6 +3453,16 @@ pub fn outlines(icon: Icon, compact: bool) -> Vec<Outline> {
             if !compact {
                 g.line(&[(4.0, 15.0), (4.0, 21.0)]);
                 g.line(&[(4.0, 15.0), (13.0, 15.0)]);
+            }
+        }
+        Icon::Connection => {
+            // A plate on a column's face, lapping a beam's end, with its two bolts.
+            g.line(&[(5.0, 3.0), (5.0, 21.0)]);
+            g.line(&[(21.0, 7.0), (12.0, 7.0), (12.0, 17.0), (21.0, 17.0)]);
+            g.closed(&[(5.0, 9.0), (17.0, 9.0), (17.0, 15.0), (5.0, 15.0)]);
+            if !compact {
+                g.circle((14.5, 10.8), 0.8);
+                g.circle((14.5, 13.2), 0.8);
             }
         }
         Icon::Downspout => {

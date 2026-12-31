@@ -306,6 +306,8 @@ fn taken(m: &Model, ids: &[Id]) -> Result<(BTreeSet<Id>, Vec<String>), String> {
     }
     // A dormer's roof and walls bring the cut under them, as they do copied in place.
     take.extend(crate::dormer_cut::copied_with(m, take.iter().copied().collect()).unwrap_or_default());
+    // And members joined, their connections; one without its members stays.
+    take = crate::connection::copied_with(m, take.into_iter().collect()).into_iter().collect();
     if take.is_empty() {
         return Err(match left_out.first() {
             Some(why) => format!("nothing to copy: {why}"),
@@ -860,6 +862,11 @@ fn paste_one(to: &mut Model, clip: &Clip, t: &Target, models: bool) -> Result<Pa
             Element::Column(c) | Element::StructuralColumn(c) | Element::Footing(c) => {
                 for at in [&mut c.attach_top, &mut c.attach_base] {
                     *at = at.filter(|g| copied(g) || here(g));
+                }
+            }
+            Element::Connection(x) => {
+                if [Some(x.member), x.support].iter().flatten().any(|g| !copied(g)) {
+                    need = Some("it goes with the members it joins; copy those too");
                 }
             }
             Element::Downspout(d) => {

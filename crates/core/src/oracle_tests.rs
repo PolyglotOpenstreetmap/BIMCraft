@@ -447,6 +447,7 @@ const NOT_EDITED_AT_RANDOM: &[&str] = &[
     "circuit",
     "column",
     "columnschedule",
+    "connection",
     "curb",
     "detail",
     "detailgroup",

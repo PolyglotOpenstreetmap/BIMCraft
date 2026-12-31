@@ -199,6 +199,10 @@ pub fn value<'a>(m: &'a Model, e: &'a Element, key: &str) -> Option<&'a str> {
     let own = e.params().and_then(|p| p.get(key)).and_then(Value::as_str);
     own.or_else(|| match e {
         Element::Door(o) | Element::Window(o) => m.wall(o.host)?.params.get(key)?.as_str(),
+        // A connection comes down with either of what it joins.
+        Element::Connection(c) => {
+            [Some(c.member), c.support].into_iter().flatten().find_map(|g| m.elements.get(g)?.params()?.get(key)?.as_str())
+        }
         _ => None,
     })
 }

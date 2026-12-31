@@ -3395,6 +3395,7 @@ fn hostile_params_never_panic_or_break_the_model() {
     targeted.extend(crate::wall_reveal_tests::sweep_payloads(&mut base));
     targeted.extend(crate::fascia_tests::sweep_payloads(&mut base));
     targeted.extend(crate::gutter_tests::sweep_payloads(&mut base));
+    targeted.extend(crate::connection_tests::sweep_payloads(&mut base));
     targeted.extend(crate::soffit_tests::sweep_payloads(&mut base));
     targeted.extend(crate::rehost_component_tests::sweep_payloads(&mut base));
     // A floor and a wall with a component on a face of each, and the payloads that place, move and host them.
@@ -7932,7 +7933,8 @@ fn a_file_of_a_format_past_this_one_is_refused_as_newer() {
     // 75 is compositions of ceilings by phase.
     // 86 is segments, finishes and families of columns' and beams' types (76 to 85 are of changes under review).
     // 87 is columns that lean, beams that bow and the cuts of their ends.
-    assert_eq!(FORMAT, 87);
+    // 88 is steel connections.
+    assert_eq!(FORMAT, 88);
     let mut s = Session::new();
     house(&mut s);
     let v = serde_json::to_value(&*s.model).unwrap();

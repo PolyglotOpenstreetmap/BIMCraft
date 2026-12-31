@@ -193,6 +193,8 @@ pub const RARE: &[&str] = &[
     "soffit",
     // Downspouts: each command looks for the ones on what it changed.
     "downspout",
+    // Steel connections: each command looks for the ones on what it changed.
+    "connection",
     "pointcloud",
     "cadimport",
     "image",
