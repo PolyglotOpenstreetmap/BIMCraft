@@ -6631,7 +6631,7 @@ msgid "Checking for updates…"
 msgstr "Controleren op updates…"
 
 #: crates/core/src/commands.rs:10132
-#: crates/core/src/import.rs:6412
+#: crates/core/src/import.rs:6420
 msgid "Checking the model"
 msgstr "Model wordt gecontroleerd"
 
@@ -10530,8 +10530,8 @@ msgstr "Cilinder"
 msgid "Cyrillic Upper"
 msgstr "Cyrillisch hoofdletters"
 
-#: crates/core/src/render.rs:11623
-#: crates/core/src/render.rs:12220
+#: crates/core/src/render.rs:11626
+#: crates/core/src/render.rs:12223
 msgid "DN"
 msgstr "DN"
 
@@ -11179,9 +11179,9 @@ msgid "Demolished in this phase: shown in red here, gone from the next phase"
 msgstr ""
 
 #: crates/core/src/phasing.rs:119
-#: crates/core/src/phasing.rs:253
-#: crates/core/src/phasing.rs:260
-#: crates/core/src/phasing.rs:294
+#: crates/core/src/phasing.rs:259
+#: crates/core/src/phasing.rs:266
+#: crates/core/src/phasing.rs:300
 #: crates/core/src/site/graded.rs:83
 #: crates/ui-egui/src/phasing.rs:75
 #: crates/ui-egui/src/site/toposolid.rs:603
@@ -23662,7 +23662,7 @@ msgid "N/S"
 msgstr "N/Z"
 
 #: crates/core/src/areas.rs:483
-#: crates/core/src/render.rs:8798
+#: crates/core/src/render.rs:8801
 msgid "NOT ENCLOSED"
 msgstr "NIET OMSLOTEN"
 
@@ -24214,7 +24214,7 @@ msgstr "Breedte volgende trap"
 msgid "Next Unclassified"
 msgstr "Volgende niet-geclassificeerde"
 
-#: crates/core/src/schedule.rs:4860
+#: crates/core/src/schedule.rs:4862
 #: crates/core/src/table.rs:1175
 #: crates/ui-egui/src/properties.rs:2056
 #: crates/ui-egui/src/properties.rs:6266
@@ -29850,8 +29850,8 @@ msgstr ""
 msgid "RAFTERS"
 msgstr ""
 
-#: crates/core/src/render.rs:8798
-#: crates/core/src/render.rs:9150
+#: crates/core/src/render.rs:8801
+#: crates/core/src/render.rs:9153
 msgid "REDUNDANT"
 msgstr "OVERBODIG"
 
@@ -30138,7 +30138,7 @@ msgstr "Kolommen lezen"
 msgid "Reading components"
 msgstr "Onderdelen lezen"
 
-#: crates/core/src/import.rs:5342
+#: crates/core/src/import.rs:5350
 msgid "Reading doors and windows"
 msgstr "Deuren en ramen lezen"
 
@@ -30158,11 +30158,11 @@ msgstr "Massa's lezen"
 msgid "Reading openings"
 msgstr "Openingen lezen"
 
-#: crates/core/src/import.rs:5881
+#: crates/core/src/import.rs:5889
 msgid "Reading properties"
 msgstr "Eigenschappen lezen"
 
-#: crates/core/src/import.rs:5145
+#: crates/core/src/import.rs:5153
 msgid "Reading railings"
 msgstr "Leuningen lezen"
 
@@ -30170,11 +30170,11 @@ msgstr "Leuningen lezen"
 msgid "Reading roofs"
 msgstr "Daken lezen"
 
-#: crates/core/src/import.rs:5443
+#: crates/core/src/import.rs:5451
 msgid "Reading rooms"
 msgstr "Ruimten lezen"
 
-#: crates/core/src/import.rs:4946
+#: crates/core/src/import.rs:4954
 msgid "Reading stairs"
 msgstr "Trappen lezen"
 
@@ -41877,8 +41877,8 @@ msgstr "Types, gescheiden door komma's (leeg: alle):"
 msgid "Typical Panel"
 msgstr ""
 
-#: crates/core/src/render.rs:11623
-#: crates/core/src/render.rs:12220
+#: crates/core/src/render.rs:11626
+#: crates/core/src/render.rs:12223
 msgid "UP"
 msgstr "OMHOOG"
 
@@ -44609,7 +44609,7 @@ msgstr ""
 msgid "Years to maturity:"
 msgstr ""
 
-#: crates/core/src/schedule.rs:4860
+#: crates/core/src/schedule.rs:4862
 #: crates/core/src/table.rs:1175
 #: crates/ui-egui/src/properties.rs:2055
 #: crates/ui-egui/src/properties.rs:6266
@@ -46510,10 +46510,10 @@ msgstr ""
 msgid "{} ({} without a tag)"
 msgstr ""
 
-#: crates/core/src/schedule.rs:4683
-#: crates/core/src/schedule.rs:4684
-#: crates/core/src/schedule.rs:4725
-#: crates/core/src/schedule.rs:5147
+#: crates/core/src/schedule.rs:4685
+#: crates/core/src/schedule.rs:4686
+#: crates/core/src/schedule.rs:4727
+#: crates/core/src/schedule.rs:5149
 #: crates/ui-egui/src/chain.rs:73
 #: crates/ui-egui/src/steel.rs:338
 #: crates/ui-rune/src/discipline/quantities.rs:282

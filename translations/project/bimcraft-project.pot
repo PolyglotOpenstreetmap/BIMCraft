@@ -301,7 +301,7 @@ msgstr ""
 msgid "Ceiling Luminaire"
 msgstr ""
 
-#: crates/core/src/render.rs:9294
+#: crates/core/src/render.rs:9297
 #: crates/core/src/schedule/lists.rs:20
 msgid "Ceiling Plan"
 msgstr ""
@@ -505,8 +505,8 @@ msgstr ""
 msgid "Cut to Clipboard"
 msgstr ""
 
-#: crates/core/src/render.rs:11623
-#: crates/core/src/render.rs:12220
+#: crates/core/src/render.rs:11626
+#: crates/core/src/render.rs:12223
 msgid "DN"
 msgstr ""
 
@@ -540,9 +540,9 @@ msgid "Demand Factor"
 msgstr ""
 
 #: crates/core/src/phasing.rs:119
-#: crates/core/src/phasing.rs:253
-#: crates/core/src/phasing.rs:260
-#: crates/core/src/phasing.rs:294
+#: crates/core/src/phasing.rs:259
+#: crates/core/src/phasing.rs:266
+#: crates/core/src/phasing.rs:300
 #: crates/core/src/site/graded.rs:83
 msgid "Demolition"
 msgstr ""
@@ -724,7 +724,7 @@ msgstr ""
 
 #: crates/core/src/commands.rs:30636
 #: crates/core/src/commands.rs:30668
-#: crates/core/src/commands.rs:39721
+#: crates/core/src/commands.rs:39722
 #: crates/core/src/schedule/lists.rs:23
 #: crates/core/src/site/colours.rs:51
 msgid "Elevation"
@@ -1368,7 +1368,7 @@ msgstr ""
 #: crates/core/src/commands.rs:36809
 #: crates/core/src/curtain.rs:336
 #: crates/core/src/family.rs:5737
-#: crates/core/src/model.rs:13777
+#: crates/core/src/model.rs:13778
 #: crates/core/src/quantities.rs:140
 #: crates/core/src/railings/starters.rs:173
 msgid "Metal"
@@ -1403,7 +1403,7 @@ msgid "Multi-Category Tag"
 msgstr ""
 
 #: crates/core/src/areas.rs:483
-#: crates/core/src/render.rs:8798
+#: crates/core/src/render.rs:8801
 msgid "NOT ENCLOSED"
 msgstr ""
 
@@ -1429,7 +1429,7 @@ msgid "New Construction"
 msgstr ""
 
 #: crates/core/src/schedule.rs:3455
-#: crates/core/src/schedule.rs:4860
+#: crates/core/src/schedule.rs:4862
 #: crates/core/src/table.rs:1175
 msgid "No"
 msgstr ""
@@ -1766,8 +1766,8 @@ msgstr ""
 msgid "RAFTERS"
 msgstr ""
 
-#: crates/core/src/render.rs:8798
-#: crates/core/src/render.rs:9150
+#: crates/core/src/render.rs:8801
+#: crates/core/src/render.rs:9153
 msgid "REDUNDANT"
 msgstr ""
 
@@ -2104,7 +2104,7 @@ msgstr ""
 
 #: crates/core/src/commands.rs:30470
 #: crates/core/src/commands.rs:30514
-#: crates/core/src/commands.rs:39720
+#: crates/core/src/commands.rs:39721
 #: crates/core/src/schedule/lists.rs:22
 #: crates/core/src/schedule.rs:2056
 #: crates/core/src/schedule.rs:2084
@@ -2220,7 +2220,7 @@ msgstr ""
 msgid "Shown Spread"
 msgstr ""
 
-#: crates/core/src/import.rs:4801
+#: crates/core/src/import.rs:4797
 #: crates/core/src/takeoff.rs:325
 msgid "Side"
 msgstr ""
@@ -2344,7 +2344,7 @@ msgstr ""
 msgid "Standard"
 msgstr ""
 
-#: crates/core/src/connection/command.rs:139
+#: crates/core/src/connection/command.rs:140
 msgid "Steel"
 msgstr ""
 
@@ -2532,8 +2532,8 @@ msgstr ""
 msgid "Type Mark"
 msgstr ""
 
-#: crates/core/src/render.rs:11623
-#: crates/core/src/render.rs:12220
+#: crates/core/src/render.rs:11626
+#: crates/core/src/render.rs:12223
 msgid "UP"
 msgstr ""
 
@@ -2855,7 +2855,7 @@ msgid "Years to Maturity"
 msgstr ""
 
 #: crates/core/src/schedule.rs:3455
-#: crates/core/src/schedule.rs:4860
+#: crates/core/src/schedule.rs:4862
 #: crates/core/src/table.rs:1175
 msgid "Yes"
 msgstr ""
@@ -2878,11 +2878,11 @@ msgstr ""
 msgid "spatial"
 msgstr ""
 
-#: crates/core/src/model.rs:17500
+#: crates/core/src/model.rs:17501
 msgid "{count} risers at {each} = {total}"
 msgstr ""
 
-#: crates/core/src/model.rs:17502
+#: crates/core/src/model.rs:17503
 msgid "{count} treads at {each} = {total}"
 msgstr ""
 
