@@ -39652,6 +39652,7 @@ pub(crate) fn duplicate(c: &str, s: &mut Session, ids: &[Id], mo: &Motion) -> R 
     for &id in ids {
         // A copy comes in on top of its view's draw order, as a new detail element does.
         let mut made = transformed(c, m, id, mo, &copying)?;
+        crate::connection::let_go(m, id, &mut made, &copying);
         crate::draw_order::placed(&mut made);
         match made {
             // A copied wall brings its doors and windows, a stair or a ramp its railings; see below.

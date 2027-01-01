@@ -1386,8 +1386,8 @@ const OWN: &[(&str, usize, &[Own])] = &[
             ID,
             TYPE,
             (msg!("Kind"), Kind::Text, From::Key("kind")),
-            (msg!("Member"), Kind::Number, From::Key("member")),
-            (msg!("Support"), Kind::Number, From::Key("support")),
+            (msg!("Member"), Kind::Number, From::Ref("member")),
+            (msg!("Support"), Kind::Number, From::Ref("support")),
             (msg!("Bolts"), Kind::Number, From::Key("bolts")),
             WEIGHT,
             COUNT,
@@ -3611,6 +3611,8 @@ impl Row<'_> {
                 // What the irrigation can't work out is blank, not none of it.
                 From::Key(k) if cat.starts_with("irrigation") && j.get(k).is_none_or(Value::is_null) => Value::Null,
                 From::Key(k) => serde_json::json!(measured(k)),
+                // A base plate is on nothing the model has.
+                From::Ref(k) if matches!(self.e, Element::Connection(_)) && j.get(k).is_none_or(Value::is_null) => Value::Null,
                 From::Ref(k) => {
                     let to = j.get(k).and_then(|g| serde_json::from_value::<crate::model::Guid>(g.clone()).ok());
                     serde_json::json!(to.and_then(|g| m.elements.id(g)).map_or(0.0, |id| id as f64))
